@@ -1,0 +1,8 @@
+<section class="section"><div class="container" style="max-width:780px">
+  <h2 class="text-center">{{ sec.title }}</h2>
+  <div class="accordion mt-3" id="faq{{ sec.id }}">
+    {% for r in d.list ?? [] %}
+    <details class="card card-body mb-2"><summary class="fw-semibold" style="cursor:pointer">{{ r[0] }}</summary><p class="mb-0 mt-2">{{ r[1] }}</p></details>
+    {% endfor %}
+  </div>
+</div></section>

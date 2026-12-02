@@ -1,0 +1,15 @@
+{% extends 'layouts/admin.twig' %}
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for n, label in [[counts.new ?? 0, 'جديد'], [counts.done ?? 0, 'منجز'], [itemsCount, type.items], [sectionsCount, 'أقسام الصفحة']] %}
+  <div class="col-6 col-lg-3"><div class="card card-body text-center admin-stat"><b>{{ label[0] }}</b><span>{{ label[1] }}</span></div></div>
+  {% endfor %}
+</div>
+<h2 class="h5">آخر الطلبات</h2>
+{% if not latest %}<p class="text-secondary">لا شيء بعد.</p>{% else %}
+<table class="table table-sm bg-body"><tbody>{% for q in latest %}<tr><td>{{ q.name }}</td><td>{{ q.phone ?: q.email }}</td><td>{{ q.item_title }}</td><td>{{ q.created_at }}</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+<a class="btn btn-primary" href="{{ url('/admin/sections') }}">تخصيص الصفحة الرئيسية</a>
+<a class="btn btn-outline-primary" href="{{ url('/admin/items/new') }}">+ إضافة</a>
+<a class="btn btn-link" href="{{ url('/admin/help') }}">كيف أستخدم الموقع؟</a>
+{% endblock %}

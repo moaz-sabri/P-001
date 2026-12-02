@@ -1,0 +1,4 @@
+<section class="section alt"><div class="container">
+  <h2 class="text-center">{{ sec.title }}</h2>
+  <div class="row g-4 mt-1">{% for r in d.list ?? [] %}<div class="col-md-4"><blockquote class="card card-body h-100 mb-0"><p>{{ r[1] }}</p><cite class="text-secondary">— {{ r[0] }}</cite></blockquote></div>{% endfor %}</div>
+</div></section>

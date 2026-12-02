@@ -1,0 +1,10 @@
+{% extends 'layouts/bare.twig' %}
+{% block content %}
+<h1 class="h4">دخول المدير</h1>
+<form method="post" action="{{ url('/admin/login') }}" class="vstack gap-3">
+  {{ csrf_field() }}
+  <div><label class="form-label">اسم المستخدم</label><input class="form-control" name="user" required autocomplete="username"></div>
+  <div><label class="form-label">كلمة المرور</label><input class="form-control" type="password" name="pass" required autocomplete="current-password"></div>
+  <button class="btn btn-primary">دخول</button>
+</form>
+{% endblock %}

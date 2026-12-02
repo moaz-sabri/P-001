@@ -1,0 +1,11 @@
+{% set split = (d.layout ?? 'center') == 'split' %}
+<section class="hero {{ split ? 'hero-split' : 'hero-center' }}"{% if not split and d.image %} style="background-image:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url('{{ url(d.image) }}')"{% endif %}>
+  <div class="container"><div class="row align-items-center g-4">
+    <div class="{{ split and d.image ? 'col-md-6' : 'col-12' }}">
+      <h1>{{ d.headline ?? s.name }}</h1>
+      <p class="lead">{{ (d.subheadline ?? '')|nl2br }}</p>
+      <a class="btn btn-accent btn-lg" href="{{ d.cta_url ?: url('/items') }}">{{ d.cta_label ?: type.items }}</a>
+    </div>
+    {% if split and d.image %}<div class="col-md-6"><img class="hero-img" src="{{ url(d.image) }}" alt=""></div>{% endif %}
+  </div></div>
+</section>

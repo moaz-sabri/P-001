@@ -1,0 +1,14 @@
+<section class="section" id="contact"><div class="container"><div class="row g-4">
+  <div class="col-md-6">
+    <h2>{{ sec.title }}</h2>
+    {% if d.intro %}<p>{{ d.intro|nl2br }}</p>{% endif %}
+    <ul class="list-unstyled">
+      {% if s.phone %}<li class="mb-2">📞 <a href="tel:{{ s.phone }}" dir="ltr">{{ s.phone }}</a></li>{% endif %}
+      {% if s.whatsapp %}<li class="mb-2">💬 <a target="_blank" rel="noopener" href="https://wa.me/{{ digits(s.whatsapp) }}">واتساب</a></li>{% endif %}
+      {% if s.email %}<li class="mb-2">✉️ <a href="mailto:{{ s.email }}">{{ s.email }}</a></li>{% endif %}
+      {% if s.address %}<li class="mb-2">📍 {{ s.address }}</li>{% endif %}
+      {% if s.map_url %}<li class="mb-2">🗺 <a target="_blank" rel="noopener" href="{{ s.map_url }}">الموقع على الخريطة</a></li>{% endif %}
+    </ul>
+  </div>
+  {% if (d.show_form ?? '1') == '1' %}<div class="col-md-6">{% include 'partials/inquiry_form.twig' with {item: null} %}</div>{% endif %}
+</div></div></section>

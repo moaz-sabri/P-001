@@ -1,0 +1,16 @@
+{
+  "name": "open/site-template",
+  "description": "Customizable landing-page template: portfolio, shop, bookings. Single admin, no customer accounts.",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*",
+    "ext-gd": "*",
+    "ext-mbstring": "*",
+    "twig/twig": "^3.14"
+  },
+  "suggest": { "ext-redis": "Redis cache + sessions (REDIS_HOST)" },
+  "autoload": { "psr-4": { "App\\": "app/" } },
+  "config": { "optimize-autoloader": true, "sort-packages": true }
+}

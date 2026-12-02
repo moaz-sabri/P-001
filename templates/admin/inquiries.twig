@@ -1,0 +1,20 @@
+{% extends 'layouts/admin.twig' %}
+{% block content %}
+<p class="d-flex gap-1">{% for f in [['', 'الكل'], ['new', 'جديد'], ['done', 'منجز'], ['cancelled', 'ملغى']] %}<a class="btn btn-sm {{ status == f[0] ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ url('/admin/inquiries' ~ (f[0] ? '?status=' ~ f[0] : '')) }}">{{ f[1] }}</a>{% endfor %}</p>
+{% if not rows %}<p class="text-secondary">لا يوجد شيء.</p>{% endif %}
+{% for q in rows %}
+<div class="card card-body mb-2 inq st-{{ q.status }}">
+  <div><b>{{ q.name }}</b> <small class="text-secondary">{{ q.created_at }}</small>{% if q.item_title %} — {{ q.item_title }}{% endif %}{% if q.quantity %} × {{ q.quantity }}{% endif %}</div>
+  <div class="text-secondary">
+    {% if q.phone %}📞 <a href="tel:{{ q.phone }}" dir="ltr">{{ q.phone }}</a> {% endif %}{% if q.email %}✉️ {{ q.email }} {% endif %}{% if q.date_wanted %}📅 {{ q.date_wanted }} {{ q.time_wanted }}{% endif %}
+  </div>
+  {% if q.message %}<p class="mb-2">{{ q.message|nl2br }}</p>{% endif %}
+  <div class="d-flex gap-1 flex-wrap">
+    {% for k, v in {'new': 'جديد', 'done': 'تم', 'cancelled': 'إلغاء'} %}{% if q.status != k %}
+      <form method="post" action="{{ url('/admin/inquiries/' ~ q.id) }}">{{ csrf_field() }}<input type="hidden" name="status" value="{{ k }}"><button class="btn btn-sm btn-outline-secondary">{{ v }}</button></form>
+    {% endif %}{% endfor %}
+    <form method="post" action="{{ url('/admin/inquiries/' ~ q.id ~ '/delete') }}" data-confirm="حذف؟">{{ csrf_field() }}<button class="btn btn-sm btn-outline-danger">حذف</button></form>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'layouts/site.twig' %}
+{% block title %}{{ item.title }} | {{ s.name }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container"><div class="row g-4">
+  <div class="col-md-6">{% if item.image %}<img class="img-fluid rounded" src="{{ url(item.image) }}" alt="{{ item.title }}">{% else %}<div class="ph rounded bg-body-tertiary py-5">🖼</div>{% endif %}</div>
+  <div class="col-md-6">
+    {% if item.category %}<small class="text-secondary">{{ item.category }}</small>{% endif %}
+    <h1>{{ item.title }}</h1>
+    {% if type.prices and item.price is not null %}<p class="price big">{{ money(item.price, s.currency) }}</p>{% endif %}
+    <p>{{ item.description|nl2br }}</p>
+    {% if item.link %}<p><a class="btn btn-outline-primary" rel="noopener" target="_blank" href="{{ item.link }}">رابط خارجي</a></p>{% endif %}
+    <h2 class="h4 mt-4">{{ type.inquiry == 'message' ? 'استفسار عن هذا العمل' : type.cta }}</h2>
+    {% include 'partials/inquiry_form.twig' %}
+  </div>
+</div></div></section>
+{% endblock %}

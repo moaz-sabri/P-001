@@ -1,0 +1,6 @@
+body.admin { background: var(--bs-tertiary-bg); }
+.admin-side { background: #101828; min-height: 100vh; a { color: #cfd6e6; text-decoration: none; padding: .5rem .8rem; display: block; border-radius: .5rem; &:hover, &.active { background: #1c2740; color: #fff; } } }
+.admin-stat b { display: block; font-size: 2rem; color: var(--bs-primary); }
+.thumb-sm { width: 90px; height: 68px; object-fit: cover; border-radius: .4rem; }
+.inq { border-inline-start: 4px solid var(--bs-primary); &.st-done { border-color: #2ea44f; } &.st-cancelled { border-color: #999; opacity: .7; } }
+@media (max-width: 767px) { .admin-side { min-height: auto; } }

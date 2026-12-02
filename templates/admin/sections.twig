@@ -1,0 +1,24 @@
+{% extends 'layouts/admin.twig' %}
+{% block content %}
+<p class="text-secondary">رتّب أقسام الصفحة الرئيسية، فعّل أو أخفِ، وعدّل المحتوى.</p>
+<table class="table align-middle bg-body"><tbody>
+{% for sec in sections %}
+<tr>
+  <td>{{ sec.enabled ? '✅' : '⛔' }}</td>
+  <td><a href="{{ url('/admin/sections/' ~ sec.id) }}"><b>{{ sec.title }}</b></a> <small class="text-secondary">{{ schema[sec.type].label ?? sec.type }}</small></td>
+  <td><div class="d-flex gap-1 justify-content-end">
+    {% for dir, ar in {'up': '↑', 'down': '↓'} %}
+    <form method="post" action="{{ url('/admin/sections/' ~ sec.id ~ '/move') }}">{{ csrf_field() }}<input type="hidden" name="dir" value="{{ dir }}"><button class="btn btn-sm btn-outline-secondary" {{ (dir == 'up' and loop.parent.loop.first) or (dir == 'down' and loop.parent.loop.last) ? 'disabled' }}>{{ ar }}</button></form>
+    {% endfor %}
+    <a class="btn btn-sm btn-outline-primary" href="{{ url('/admin/sections/' ~ sec.id) }}">تعديل</a>
+    <form method="post" action="{{ url('/admin/sections/' ~ sec.id ~ '/delete') }}" data-confirm="حذف هذا القسم؟">{{ csrf_field() }}<button class="btn btn-sm btn-outline-danger">حذف</button></form>
+  </div></td>
+</tr>
+{% endfor %}
+</tbody></table>
+<form method="post" action="{{ url('/admin/sections/add') }}" class="d-flex gap-2">
+  {{ csrf_field() }}
+  <select class="form-select w-auto" name="type">{% for k, def in schema %}<option value="{{ k }}">{{ def.label }}</option>{% endfor %}</select>
+  <button class="btn btn-primary">+ إضافة قسم</button>
+</form>
+{% endblock %}

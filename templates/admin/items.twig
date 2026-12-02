@@ -1,0 +1,17 @@
+{% extends 'layouts/admin.twig' %}
+{% block content %}
+<p><a class="btn btn-primary" href="{{ url('/admin/items/new') }}">+ إضافة</a></p>
+{% if not items %}<p class="text-secondary">لا يوجد شيء بعد.</p>{% endif %}
+<table class="table align-middle bg-body"><tbody>
+{% for it in items %}
+<tr>
+  <td>{% if it.image %}<img class="thumb-sm" src="{{ url(it.image) }}" alt="">{% endif %}</td>
+  <td><a href="{{ url('/admin/items/' ~ it.id) }}"><b>{{ it.title }}</b></a><br><small class="text-secondary">{{ it.category }}</small></td>
+  <td>{% if type.prices and it.price is not null %}{{ money(it.price, s.currency) }}{% endif %}</td>
+  <td>{{ it.featured ? '⭐' }} {% if not it.active %}<small class="text-secondary">مخفي</small>{% endif %}</td>
+  <td><div class="d-flex gap-1 justify-content-end"><a class="btn btn-sm btn-outline-primary" href="{{ url('/admin/items/' ~ it.id) }}">تعديل</a>
+    <form method="post" action="{{ url('/admin/items/' ~ it.id ~ '/delete') }}" data-confirm="حذف نهائي؟">{{ csrf_field() }}<button class="btn btn-sm btn-outline-danger">حذف</button></form></div></td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% endblock %}

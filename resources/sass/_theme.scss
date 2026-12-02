@@ -1,0 +1,20 @@
+// Runtime theme: the admin sets --bs-primary / --accent / --site-radius on :root (see layouts/site.twig).
+:root { --accent: #ff7a1a; --site-radius: .75rem; --bs-border-radius: var(--site-radius); --bs-border-radius-lg: var(--site-radius); }
+
+.btn-primary {
+  --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-primary) 85%, #000); --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+  --bs-btn-active-bg: var(--bs-btn-hover-bg); --bs-btn-active-border-color: var(--bs-btn-hover-bg);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--bs-primary); --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); --bs-btn-active-bg: var(--bs-primary);
+}
+.btn-accent {
+  --bs-btn-color: #fff; --bs-btn-bg: var(--accent); --bs-btn-border-color: var(--accent);
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: color-mix(in srgb, var(--accent) 85%, #000); --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--bs-btn-hover-bg);
+}
+a { color: var(--bs-primary); }
+.text-accent { color: var(--accent) !important; }
+.hp { position: absolute; inset-inline-start: -9999px; height: 0; opacity: 0; }

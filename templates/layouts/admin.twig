@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-bs-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+  <title>{% block title %}{{ title ?? 'الإدارة' }}{% endblock %} | {{ s.name }}</title>
+  <link rel="stylesheet" href="{{ asset('css/admin.rtl.css') }}">
+  <style>:root{--bs-primary:{{ s.primary }};--bs-primary-rgb:{{ hex_rgb(s.primary) }};--bs-link-color:{{ s.primary }}}</style>
+</head>
+<body class="admin">
+<div class="container-fluid"><div class="row">
+  <aside class="col-md-2 admin-side p-3 d-flex flex-md-column gap-2 flex-wrap">
+    <strong class="text-white mb-md-3">{{ s.name }}</strong>
+    <nav class="flex-grow-1 d-flex flex-md-column flex-wrap gap-1">
+      <a href="{{ url('/admin') }}">الرئيسية</a>
+      <a href="{{ url('/admin/sections') }}">أقسام الصفحة</a>
+      <a href="{{ url('/admin/items') }}">{{ type.items }}</a>
+      <a href="{{ url('/admin/categories') }}">التصنيفات</a>
+      <a href="{{ url('/admin/inquiries') }}">{{ {'booking': 'الحجوزات', 'order': 'الطلبات', 'message': 'الرسائل'}[type.inquiry] }}</a>
+      <a href="{{ url('/admin/settings') }}">الإعدادات</a>
+      <a href="{{ url('/admin/help') }}">دليل الاستخدام</a>
+      <a href="{{ url('/') }}" target="_blank">عرض الموقع ↗</a>
+    </nav>
+    <form method="post" action="{{ url('/admin/logout') }}">{{ csrf_field() }}<button class="btn btn-sm btn-outline-light">خروج</button></form>
+  </aside>
+  <main class="col-md-10 p-4">
+    <h1 class="h3 mb-3">{{ title ?? '' }}</h1>
+    {% if flash %}<div class="alert alert-{{ flash.type }}">{{ flash.msg }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div></div>
+<script src="{{ asset('js/app.js') }}" defer></script>
+</body>
+</html>

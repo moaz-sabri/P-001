@@ -1,0 +1,6 @@
+{% if d.images %}
+<section class="section"><div class="container">
+  <h2 class="text-center">{{ sec.title }}</h2>
+  <div class="row g-2 gallery mt-1">{% for g in d.images %}<div class="col-6 col-md-3"><a href="{{ url(g) }}" target="_blank"><img src="{{ url(g) }}" alt="" loading="lazy"></a></div>{% endfor %}</div>
+</div></section>
+{% endif %}

@@ -1,305 +1,169 @@
-# دليل المطور — القالب التجاري الخفيف
+# دليل المطوّر
 
-> **Light Commerce Template** · الإصدار 1.6.1 · PHP 8.1+ · SQLite · PWA  
-> وثيقة موجهة لمن **يعرّض القالب** أو **يضيف عليه** (مطور، مشرف، بناي).  
-> للاستخدام (نشر، تخصيص no-code) راجع [`README.md`](README.md) و[`docs/BUILD_GUIDE.md`](docs/BUILD_GUIDE.md).
+مرجع لفهم المشروع وتشغيله وتطويره. للوصفات الجاهزة (إضافة نوع موقع، قسم، حقل…) انظر [EXTENDING.md](EXTENDING.md)، وللنشر [DEPLOYMENT.md](DEPLOYMENT.md).
 
----
+## 1. الفلسفة
+- **قالب لا منصة:** نسخة مستقلة لكل عميل، بلا تعدد مستأجرين وبلا حسابات زبائن. حساب واحد: المدير.
+- **التخصيص ببيانات لا بكود:** نوع الموقع والأقسام والمظهر تُدار من اللوحة؛ المطوّر يوسّع عبر ملفات `config/` وقوالب Twig.
+- **أقل تعقيد ممكن:** تبعية PHP واحدة (Twig)، بلا إطار كامل. كل طبقة صغيرة وقابلة للقراءة في جلسة واحدة.
+- **الأمان افتراضي:** CSRF، استعلامات مُجهَّزة، تهريب تلقائي، فحص رفع الصور، حدود معدّل.
 
-## 1. فلسفة المشروع
+## 2. التشغيل المحلي
+```bash
+cp .env.example .env
+docker compose up -d --build          # php-fpm + nginx(:8080) + MySQL 8 + Redis
+docker compose run --rm node          # (اختياري) إعادة بناء CSS/JS
+```
+بدون Docker (أسرع للتجارب):
+```bash
+composer install
+printf 'APP_DEBUG=true\nDB_DRIVER=sqlite\nDB_PATH=storage/db/dev.sqlite\n' > .env
+php -S 127.0.0.1:8080 -t public public/index.php
+```
+أول زيارة تفتح شاشة الإعداد (نوع الموقع + حساب المدير). من الطرفية: `php bin/console install --type=shop --name="…" --user=admin --pass=…`.
 
-| 원칙 | Implementación |
+`APP_DEBUG=true` يفعّل `strict_variables` في Twig (أي مفتاح ناقص يرمي خطأً) ويعطّل كاش القوالب، ويُظهر الأخطاء. **لا تستخدمه في الإنتاج.**
+
+## 3. بنية المجلدات
+```
+public/            جذر الويب: index.php (المتحكم الأمامي) + css/ js/ (مبنية) + uploads/
+app/
+  autoload.php     PSR-4 لـ App\ (يستعمل autoload الخاص بـ Composer إن وُجد)
+  helpers.php      e() env() url() asset() money() base_path()
+  Core/            البنية التحتية: Router, Request, Response, View(Twig), Database,
+                   Migrator, Cache(Redis/ملف), Session, Uploader, Logger, Env
+  Controllers/     HTTP فقط: SiteController (عام), Admin/AuthController, Admin/AdminController
+  Services/        منطق العمل: Settings, Section, Item, Inquiry, Auth, Install
+  Repositories/    SQL فقط (PDO): Settings, Section, Category, Item, Inquiry
+  Middleware/      AdminOnly (جلسة + CSRF + إبطال الكاش)
+config/            site_types.php · sections.php · settings.php  (قلب التخصيص)
+templates/         layouts/ pages/ sections/ partials/ admin/   (Twig)
+resources/         sass/ js/  → تُبنى إلى public/css و public/js
+bin/console        migrate | types | install
+tests/e2e.sh       اختبار شامل على تثبيت جديد
+docker/            Dockerfile, nginx.conf, php.ini, entrypoint.sh
+```
+
+## 4. دورة الطلب
+`public/index.php`:
+1. تحميل `.env`، ضبط المنطقة الزمنية وترويسات الأمان (CSP…).
+2. `Session::start()` (Redis إن وُجد).
+3. `InstallService::ensureSchema()` — ينشئ الجداول ويطبّق الهجرات إن لزم (استعلام واحد لكل طلب).
+4. إن لم يُنشأ المدير بعد → تحويل إلى `/admin/setup`.
+5. تسجيل المسارات في `Router` ثم `dispatch()`.
+6. المسار → (Middleware) → Controller → Service → Repository → `View::render()` (Twig) → `Response::send()`.
+7. أي استثناء غير ممسوك: يُسجَّل في `storage/logs/app-YYYY-MM-DD.log` وتُعرض صفحة 500 (والتفاصيل فقط عند `APP_DEBUG=true`).
+
+### الطبقات وقواعدها
+| الطبقة | تفعل | لا تفعل |
+|---|---|---|
+| Controller | تقرأ `Request`، تستدعي Service/Repository، تعيد `Response` | SQL، منطق عمل |
+| Service | التحقق، القواعد، رفع الملفات، التنسيق بين المستودعات | HTML، قراءة `$_POST` مباشرة (تأخذ `Request`) |
+| Repository | SQL فقط، تُرجع مصفوفات | قواعد عمل |
+| Template | عرض فقط | استعلامات، منطق ثقيل |
+
+**الأخطاء المتوقعة** (إدخال المستخدم) تُرمى كـ `\RuntimeException` برسالة عربية جاهزة للعرض، ويلتقطها المتحكم ويعرضها بـ `back($to, $msg, 'danger')`. أي استثناء آخر = خطأ برمجي → 500 + سجل.
+
+## 5. التوجيه (`public/index.php`)
+```php
+$router->get('/items/{id}', [$site, 'item']);                 // معاملات المسار تُمرَّر كنصوص
+$router->post('/admin/items', [$adm, 'itemSave'], $guard);   // $guard = [new AdminOnly()]
+```
+- المعالج: `callable(Request $r, string ...$params): Response`.
+- الـ Middleware: `callable(Request $r, callable $next): Response`.
+- المسار الأكثر تحديدًا يُسجَّل **قبل** العام (`/admin/items/new` قبل `/admin/items/{id}`، وهو يُعالَج داخل نفس المعالج هنا).
+- `APP_BASE_PATH` لتثبيت داخل مجلد فرعي؛ استعمل دائمًا `url()` و`asset()` في القوالب والتحويلات.
+
+## 6. نموذج البيانات
+| الجدول | الأعمدة الأساسية |
 |---|---|
-| **مصدر واحد لـ "كيف يُبنى الموقع"** | `src/Config/ProjectConfig.php` — ثوابت + دوال التغطية (overrides) |
-| **مصدر واحد لـ "ماذا يُفعل"** | `src/Config/TemplatePatterns.php` (أنماط القدرات) + `BusinessPresets.php` (للتوافق) |
-| **مصدر واحد لـ "مَن الشركة"** | `app/data/company.json` (صفحتا Home/Contact) |
-| **مصدر واحد لـ "البيانات التشغيلية"** | SQLite (categories, products, orders, …) + جدول `settings` |
-| **لا اعتماديات خارجية** | PHP stdlib + GD (اختياري) — بلا Composer/bundler |
+| `settings` | `k` (PK), `v` — إعدادات الموقع. المفاتيح التي تبدأ بـ `_` داخلية ولا تُعرض: `_admin_user`, `_admin_hash`, `_schema` |
+| `sections` | `id, type, title, data(JSON), position, enabled` — أقسام الصفحة الرئيسية |
+| `categories` | `id, name, position` |
+| `items` | `id, category_id, title, description, price, image, link, featured, active, position, created_at` |
+| `inquiries` | `id, kind(message/order/booking), item_id, name, phone, email, message, date_wanted, time_wanted, quantity, status(new/done/cancelled), ip_hash, created_at` |
 
-- **البنية ثابتة، المحتوى يُملأ، السلوك يُختار.**
-- الإعدادات **البنيوية** (حقول، currency، مناطق زمنية) تُغيّر بالكود.
-- الإعدادات **التشغيلية** (اسم النشاط، هاتف، طريقة عرض) تُغيّر من Louche de contrôle أو `settings`.
+- لا مفاتيح أجنبية (متوافق مع MySQL وSQLite)؛ الحذف المتسلسل يتم في المستودعات (`ItemRepository::delete`, `CategoryRepository::delete`).
+- **الهجرات:** `app/Core/Migrator.php`. الجداول الأساسية `CREATE TABLE IF NOT EXISTS`، وأي تغيير لاحق يُضاف إلى `MIGRATIONS` (قائمة مرتّبة لا تُعدَّل، النسخة في `settings._schema`). التفاصيل في EXTENDING.md.
+- الكتابة المتوافقة بين المحركين: استعمل `{INT}` و`{TXT}` في الهجرات، وتجنّب صيغ خاصة بمحرك واحد.
 
----
-
-## 2. دورة حياة الطلب (HTTP)
-
-```
-الزبون                                                              الخادم
-  │   GET /  ─────────────────────────────────────────────►  index.php  (يعيد هيكل app/index.html)
-  │   GET /app/... css/js                                    (静止 في الجذر? files)
-  │   GET /api/index.php?r=catalog.snapshot  ─────────────►  api/index.php → public.php → CatalogService
-  │                                                          └── JSON {ok, data}
-  │   POST /api/index.php?r=order.create                     →  OrderService::create (transaction)
-  │        Header: Idempotency-Key ........................►  Database idempotency unique
-  │
-المدير
-  │   GET  /admin/ ─► admin/index.php ((handler 세션 + CSP)
-  │   POST /api/index.php?r=admin.login  (CSRF token)
-  │   mutations → admin.php → repositories/services (세션 + CSRF required)
-```
-
-- نقطة الدخول **الوحيدة** للAPI: `api/index.php`.
-- المسارات (routes) تُسجَّل في `api/routes/public.php` و `admin.php`.
-- جميع الردود `{ ok: bool, data|error }`.
-
----
-
-## 3. هيكل المستودع (`src/`)
-
-```
-src/
-├── Autoloader.php            PSR-4的手動 (App\ → src/)
-├── bootstrap.php             وقت التحميل: تهيئة DB، timezone، locale، overrides
-├── Config/
-│   ├── ProjectConfig.php     ★ كل التخصيص البنيوي (850+ سطر، هذا الملف = "schema of behaviour")
-│   ├── TemplatePatterns.php  أنماط القدرات الجاهزة (orders_tables … custom)
-│   ├── BusinessPresets.php    توافق legacy (restaurant, store, …)
-│   ├── CompanyProfile.php     قارئ company.json
-│   ├── ReleaseManifest.php    حدود بناء dist/
-├── Core/
-│   ├── Database.php         PDO Sqlite wrapper, prepare/exec/transaction + now()
-│   ├── Migrations.php       migrate/fresh + version tracking
-│   ├── RuntimeSettings.php  جدول settings (get/set)
-│   ├── Money.php            integer minor + formatting
-│   ├── Auth.php / Csrf.php  session security
-│   ├── Logger.php
-│   ├── CompanyProfile, StorageWriter
-│   ├── Http/  (Request, Response, Router, Validator, HttpError)
-│   ├── Security/ (ImageUploader, RateLimiter, ExposureCheck)
-│   ├── Qr/ QrCode.php       QR generator ISO/IEC 18004
-│   └── Web/ Paths.php       webRoot() helper
-├── Repositories/            Catalog, Products, Categories, Orders, Locations
-├── Services/                CatalogService, OrderService, InstanceService, BackupService, QrService
-└── Tools/                   DemoSeeder, IconGenerator
-```
-
-**قاعدة:** Controllers (routes) **تُنزّل** بالـ services. Services تحمل governor logic. Repositories هي **الوصول DB (prepared)** فقط.
-
----
-
-## 4. إضافة ميزة (المخاطر (M 5 ن paths)
-
-| Level | مَن | Scope | مثال |
-|---|---|---|---|
-| 1. **محتوى** | أي شخص | `app/data/company.json` | أسم، slogan، تواصل، sections |
-| 2. **سلوك** | Admin/coder-lite | Setup/`preset apply` | أنتقل من `showcase` إلى `orders` |
-| 3. **بنية** | مطور | `ProjectConfig` constants + migrations | currency, new custom field |
-| 4. **ميزة جديدة** | مطور | New repository + service + route + UI + tests | "الخصومات" |
-| 5. **تأثیر architectural** | core team | migration, version bump, CI | تغيير routing |
-
-### مثال تطبيق ميزة "كود خصم" (Level 4)
-
-1. Migration: جدول `coupons` + أعمدة `orders.coupon_code` (via Migrations).
-2. Repository: `CouponRepository::findValid(string $code)`.
-3. Service: `CheckoutService::applyCoupon()` validates, computes discount.
-4. Route: `admin.coupon.*`; public: `coupon.validate`.
-5. UI: checkout screen + admin tab.
-6. Tests: `tests/suites/orders` new case.
-7. Security review: rate limit validation endpoint; CSRF on admin mutations.
-
-**لا تضع secrets في `/app/data` أو FE; لا تثق client prices; server computes.**
-
----
-
-## 5. قواعد الـ Money / Date
-
-- كل **أسعار** بـ `price_minor` (int). NEVER float.
-- `Money::format()` ينسق بـ `CURRENCY`, position, decimals.
-- كل **تواريخ** via `Database::now()` (locale tz), NOT `date('Y-m-d H:i:s')` (UTC risk).
-- Water marks: migration version stored via Migrations; check `PRAGMA user_version`.
-
----
-
-## 6. DB Schema (9 جداول)
-
-| Table | Purpose |
+## 7. ملفات الإعداد (قلب القالب)
+| الملف | يحدد |
 |---|---|
-| `settings` | runtime config key-value |
-| `categories` | name, order, active |
-| `products` | name, price_minor, image, desc, category, avail, extra_json |
-| `locations` | id, code, name, type, status |
-| `orders` | number, customer, location, status, total_minor, idempotency key, token |
-| `order_items` | order_id, product_id, name snapshot, price_minor snapshot, qty |
-| `order_events` | status audit |
-| `daily_counters` | per-day numbering |
-| `login_attempts` | rate-limit audit |
+| `config/site_types.php` | أنواع المواقع: التسميات، نوع النموذج (`message/order/booking`)، إظهار الأسعار، نص الزر، الأقسام الابتدائية |
+| `config/sections.php` | أنواع أقسام الصفحة: الحقول (تُولَّد منها نماذج الإدارة)، القيم الافتراضية |
+| `config/settings.php` | مفاتيح الإعدادات المسموحة وقيمها الافتراضية |
 
-**Critical invariants:**
-- `order_items` prices are **snapshots** at order time (never recalc from `products`).
-- `orders` total computed on server from DB prices.
-- Status transition per `ORDER_STATUSES` `next` array (server enforced).
+`SectionService::hydrate()` يضمن وجود كل حقل معرَّف في المخطط دائمًا (فارغ/`[]`)، فلا تحتاج القوالب إلى فحص وجود المفاتيح.
 
----
+## 8. القوالب (Twig)
+- المتغيرات العامة تُحقن في كل عرض عبر `View::render()`: `s` (الإعدادات)، `type` (نوع الموقع الحالي)، `flash`، `csrf`.
+- الدوال المتاحة: `url() asset() money() csrf_field() hex_rgb() lines_text() digits() today() year()`، ومرشّح `nl2br` المدمج.
+- **التهريب تلقائي** (`autoescape: html`). لا تستعمل `|raw` إلا لمخرجات موثوقة تمامًا (مثل `csrf_field()` الذي يهرّب بنفسه).
+- كل نموذج POST يحتاج `{{ csrf_field() }}`.
+- الأقسام: `templates/sections/<type>.twig` وتستقبل `sec` (الصف) و`d` (بياناته).
+- التخطيطات: `layouts/site.twig` (العام)، `layouts/admin.twig`، `layouts/bare.twig` (الدخول والإعداد).
 
-## 7. Config Overrides Pipeline
+## 9. الواجهة الأمامية
+- **Sass + Bootstrap 5.3** في `resources/sass/`: `_bootstrap.scss` يستورد الأجزاء المستعملة فقط، `_theme.scss` متغيرات وأزرار، `_site.scss` مكوّنات العام، `_admin-ui.scss` للوحة.
+- **المظهر وقت التشغيل:** `layouts/site.twig` يحقن `--bs-primary` و`--accent` و`--site-radius` من الإعدادات. استعمل هذه المتغيرات لا ألوانًا ثابتة.
+- **RTL:** يُولَّد `app.rtl.css` من `app.css` عبر rtlcss؛ يُحمَّل تلقائيًا عند `lang=ar`. استعمل خصائص منطقية (`margin-inline-start`) في SCSS الخاص بك.
+- **JS:** `resources/js/app.js` (ES6) يُجمَّع بـ esbuild إلى `public/js/app.js` ويتضمن Collapse من Bootstrap فقط. CSP يمنع السكربتات المضمّنة (`script-src 'self'`) — لا تكتب `<script>` داخل القوالب.
+- الأوامر: `npm run build` · `npm run watch`. **ملفات البناء تُرفع إلى المستودع** ليعمل الإنتاج دون Node؛ CI يتحقق أنها محدّثة (`git diff --exit-code`).
 
-1. `bootstrap.php` calls `ProjectConfig::applyStoredPreset()`.
-2. Reads `business_preset` and `template_blueprint` from `settings`.
-3. `TemplatePatterns::exists(id)` then `::toOverrides(id, answers)` returns array.
-4. `ProjectConfig::setOverrides(overrides)`.
-5. All `ProjectConfig::*()` read via `ov(key, default)` — fallback to constants.
+## 10. الكاش وRedis
+`app/Core/Cache.php`:
+```php
+$data = Cache::remember('home', 600, fn () => /* استعلام ثقيل */);
+Cache::flush();                       // يُبطل كل المفاتيح (ترقيم نسخة)
+Cache::hit('login:1.2.3.4', 900);     // عدّاد نافذة ثابتة (Redis فقط، وإلا null)
+```
+- بدون `REDIS_HOST` يعمل كاش ملفات في `storage/cache` والجلسات الافتراضية لـ PHP.
+- `AdminOnly` يستدعي `Cache::flush()` بعد **أي** POST من المدير، فلا تحتاج لإبطال يدوي في الخدمات الجديدة.
+- القيم المخزّنة تُسلسَل (`allowed_classes=false`) — خزّن مصفوفات وأنواعًا بسيطة فقط.
+- مفاتيح Redis مسبوقة بـ `REDIS_PREFIX` (الجلسات: `<prefix>sess:`).
 
-**When adding new configurable behaviour:**
-- Create constant default in ProjectConfig.
-- Add `...Singular()`-style function using `ov(...)`.
-- Ensure `TemplatePatterns::blueprintFromOverrides` / `normalizeBlueprint` includes key.
-- Ensure setup UI captures and stores blueprint.
-- Test constants + template pattern normalisation.
+## 11. الأمان
+| الخطر | المعالجة | المكان |
+|---|---|---|
+| CSRF | رمز لكل جلسة، يُفحص في كل POST (`AdminOnly` + `SiteController::inquire` + الدخول/الإعداد) | `Session::csrfValid` |
+| حقن SQL | استعلامات مُجهَّزة فقط | `Database` |
+| XSS | تهريب Twig تلقائي + CSP + تعقيم الروابط (`http(s)/mailto/tel/#//`) | القوالب، `SectionService::safeUrl`, `SettingsService::save` |
+| رفع الملفات | `is_uploaded_file`، MIME حقيقي، حدّ الأبعاد، إعادة ترميز WebP (يزيل أي حمولة)، اسم عشوائي، منع تنفيذ PHP في `uploads/` | `Uploader`, `.htaccess`, `nginx.conf` |
+| تخمين كلمة المرور | قفل جلسة بعد 5 محاولات + حدّ لكل IP (Redis) + تأخير | `AuthService::attempt` |
+| إغراق النماذج | honeypot + 5 طلبات/ساعة لكل IP (مُجزَّأ ومملّح بـ `APP_KEY`) | `InquiryService` |
+| تثبيت الجلسة | `session_regenerate_id` عند الدخول، كوكي `HttpOnly + SameSite=Lax (+Secure عند HTTPS)` | `AuthService`, `Session` |
+| تعديل مفاتيح داخلية | `SettingsService::save` يقبل المفاتيح المعرّفة في `config/settings.php` فقط، والتي تبدأ بـ `_` لا تُقبل | `SettingsService` |
 
----
+**قواعد عند الإضافة:** لا تثق بأي مدخل (حتى من المدير)؛ تحقق في Service؛ أي رابط يُخزَّن يُفحص مخططه؛ أي POST جديد ضمن `$guard` أو يفحص CSRF يدويًا.
 
-## 8. Routing & Webroot
+## 12. السجلات والأخطاء
+`Logger::error()` يكتب في `storage/logs/app-YYYY-MM-DD.log`. لا توجد أخطاء صامتة عن قصد: كل فشل غير متوقع إما يُرمى (→ 500 + سجل) أو يُسجَّل ثم يُتابع بسلوك بديل موثّق (مثل سقوط Redis إلى كاش الملفات).
 
-- `ProjectConfig::webRoot()` inferred from `SCRIPT_NAME`.
-- Supports deployment in subfolder (automatic relative paths).
-- Root `index.php` serves SPA for clean URLs (`/cart`, `/checkout`, `/order/{token}`).
-- Assets relatively loader: `app.js` uses `webRoot()`.
-- `webRoot()` in CLI returns "/".
-- For no URL rewrite support (cheap shared host), app falls back to hash routing.
+## 13. الاختبار
+```bash
+printf 'APP_DEBUG=true\nDB_DRIVER=sqlite\nDB_PATH=storage/db/test.sqlite\n' > .env   # يكتب فوق .env
+php -S 127.0.0.1:8080 -t public public/index.php &
+tests/e2e.sh http://127.0.0.1:8080
+```
+- يعمل على **قاعدة فارغة** (يختبر الإعداد الأول)، وينتهي بتغيير كلمة المرور؛ أعد إنشاء القاعدة (`rm storage/db/test.sqlite`) قبل كل تشغيل.
+- شغّله بـ `APP_DEBUG=true` (صارم) وبـ `false` (كاش القوالب)، ومع Redis ومن دونه.
+- أضف فحصًا لكل ميزة: الدالتان `ok "وصف" $(has "$html" "نص")` و`$(hasnt …)` و`$(code …)`.
+- في CI (`.github/workflows/ci.yml`): فحص صيغة PHP، بناء الأصول والتأكد من تطابقها، ثم e2e على PHP 8.2 و8.3.
 
----
+## 14. أسلوب الكود
+- `declare(strict_types=1);` في كل ملف، PSR-12، PSR-4 (`App\` ↔ `app/`).
+- Services/Repositories بلا حالة؛ التبعيات عبر الباني بقيم افتراضية (`new Repo()`).
+- أسماء الجداول والأعمدة بأحرف صغيرة؛ تجنّب كلمات محجوزة في أي من المحركين.
+- الرسائل الموجّهة للمستخدم بالعربية؛ الأسماء البرمجية والتعليقات بالإنجليزية أو العربية الواضحة.
 
-## 9. Image Upload Security
-
-`Security/ImageUploader.php`:
-- Verify real MIME via `getimagesize` (not extension).
-- Validate extension whitelist (png/jpg/webp).
-- Size & dimension caps.
-- Random filename; store in `app/uploads/`.
-- nginx blocks script execution in uploads (`location ~ \.php$ { return 404; }`).
-- Product image stored; logo optional.
-
-**Never** `move_uploaded_file` without checks; use uploader.
-
----
-
-## 10. QR Generation
-
-- `Core/Qr/QrCode.php` implements ISO/IEC 18004 with Reed-Solomon — **zero external dependencies**.
-- `bin/console qr "text" --out=file.svg` for admin CLI help? Actually admin uses via `admin.qr`/`admin.qr.sheet` routes.
-- Location codes prefix: `locationCodePrefix()` returns T/C/L.
-- Order token: 32 hex chars from `random_bytes(16)`, TTL `ORDER_TOKEN_TTL_MINUTES`.
-- **Never** leak internal IDs in QR payload—only tokens.
-
----
-
-## 11. Security checklist (before every release)
-
-1. `php tools/code-review.php` (29 checks).
-2. `php tools/security-probe.php <url>` (52 live checks) on staging only (locks account).
-3. `php bin/console security:check` returns protected ✔.
-4. Ensure `storage/` not downloadable from browser (nginx or move-outside-webroot).
-5. Verify `.gitignore` excludes `storage/config/local.php`, `storage/database/*.sqlite`, uploads.
-6. Password hashing bcrypt/argon via `password_hash`.
-7. CSRF on all mutating admin routes; session HttpOnly/SameSite=Strict/Secure (HTTPS).
-8. Rate-limit `ORDER_RATE_LIMIT_PER_MINUTE` for orders + `ADMIN_MAX_LOGIN_ATTEMPTS`.
-9. Idempotency-Key unique constraint prevents duplicate.
-10. Server recomputes total; ignores client price.
-
----
-
-## 12. Testing
-
-- `php tests/run.php` runs 574+ tests on temp DB; never touches live DB.
-- Suites: orders, security, catalog, pwa, routing.
-- http checks: `tests/http/check.php <url>` (50 checks) on a deployed instance.
-- workflow: `tools/workflow-test.php <url>` full 69-step end-to-end (saves cookie).
-- Load: `tools/load-test.php 50000 90`.
-- Build: `tools/build-release.php` → `dist/` + 81 checks (`tools/deploy-check.php`).
-- CI: `.github/workflows/verify.yml` on dev source (unit, nginx real binary, package).
-
-**Adding test:** add function(s) to `tests/suites/<group>.php`; runner auto-includes suite folders.
-
----
-
-## 13. Release / Versioning
-
-- Bump `ProjectConfig::VERSION` (sole reference).
-- Sync in `app/index.html` (cache bust `?v=`), `sw.js` `VERSION`, CHANGELOG.
-- CI `package` job verifies version sync.
-- `tools/build-release.php` drops tests/tools/docs, writes `RELEASE.txt`, validates (81 checks in ReleaseManifest).
-- `deploy/nginx/site.conf` is the single source for edge rules.
-
----
-
-## 14. Front-end Architecture
-
-Files in `app/js/`:
-- `api.js` — fetch wrapper, error envelope, CSRF.
-- `store.js` — cart + state.
-- `ui.js` — DOM helpers, i18n RTL helpers.
-- `app.js` — router (clean URLs or hash fallback), views.
-
-Features toggled by `ProjectConfig::feature()` exposed via `catalog.snapshot` settings → FE toggles UI (but server still 404s mode=catalog ordering).
-
-Cache busting: `?v=VERSION` on asset URLs in `app/index.html`. Service worker `sw.js` (VERSION) controls offline cache.
-
----
-
-## 15. Common Developer Tasks
-
-### Add a new product field
-1. Edit `PRODUCT_EXTRA_FIELDS` (or override via pattern blueprint).
-2. `php bin/console migrate:fresh` if DB schema changes? Extra fields stored in `extra_json` — no migration needed, only display code.
-3. Update admin UI to input new field (admin.js).
-
-### Add new order status
-1. Edit `ORDER_STATUSES` with `next` transition array.
-2. Update admin filter in `admin.js`.
-3. Add tests for transitions.
-
-### Add new route
-1. Add case in `api/routes/public.php` or `admin.php`.
-2. Implement in service/repository.
-3. Document in README §9.
-4. Add http check if applicable.
-
-### Change business type at runtime
-`php bin/console preset apply <id>`; older ids map automatically. `migrate` not required (settings store).
-
----
-
-## 16. Debugging & Logs
-
-- `storage/logs/app-YYYY-MM-DD.log` (Logger).
-- Set local config `'debug' => true`.
-- Admin sessions: `lc_admin` cookie; idle 2h, max 12h.
-- Login lockout 15 min after 6 failures; clear `login_attempts` table to reset.
-- `php tools/check-admin-pass.php` to verify stored hash.
-- DB inspect: `sqlite3 storage/database/app.sqlite` (avoid writing while app runs; read-only okay).
-
----
-
-## 17. Operational Migrations in Production
-
-1. Back up: `php bin/console backup`.
-2. Pull new code.
-3. `php bin/console migrate` (idempotent).
-4. Verify version: `php bin/console status`.
-5. Run smoke: `php tools/workflow-test.php <url>` (may lock admin; wait 15m or use staging).
-6. Invalidate caches: bump `?v=` automatically via VERSION (deploy ships new file).
-
----
-
-## 18. Where Secrets Live
-
-- `storage/config/local.php` (admin hash, app_key, base_url, db path). **Never commit** (`.gitignore`).
-- `.env` is NOT used (intentional — see `.env.example`).
-- In CI/containers, generated at install time.
-
----
-
-## 19. Contributing conventions
-
-- PHP 8.1+; strict types; PSR-4 (namespace `App\`).
-- Functions in ProjectConfig return values; no direct constant reads in business code.
-- Repositories: prepared statements only.
-- Services wrap DB in transactions for multi-write.
-- Tests must pass on 8.1/8.3/8.4.
-- New config knobs must update `ReleaseManifest` exclusions only if code-only.
-- Update docs when adding.
-
----
-
-*هذا الملف مكمل لـ README/BUILD_GUIDE/AUDIT_REPORT/SPEC_v1.*
+## 15. استكشاف الأخطاء
+| العَرَض | السبب والحل |
+|---|---|
+| `Twig غير مثبّت` | شغّل `composer install` |
+| صفحة 500 بلا تفاصيل | افتح `storage/logs/app-*.log` أو فعّل `APP_DEBUG=true` محليًا |
+| `Key "x" … does not exist` (debug) | حقل ناقص في بيانات القالب؛ أضفه للمخطط أو استعمل `x ?? ''` |
+| الصور لا تُرفع | صلاحيات `public/uploads`، أو `gd` بلا WebP، أو الملف >6MB / >8000px |
+| تعديلات لا تظهر | الكاش: تعديلات المدير تُبطله تلقائيًا؛ إن عدّلت DB يدويًا استدعِ `Cache::flush()` أو امسح `storage/cache` ومفاتيح Redis |
+| `docker compose up` يفشل عند MySQL | انتظر اختبار الصحة (healthcheck) أو افحص `docker compose logs db` |
+| الدخول يعمل ثم يعود لصفحة الدخول | الكوكي `Secure` خلف وكيل HTTPS غير مضبوط؛ مرّر `HTTPS`/`X-Forwarded-Proto` لـ PHP |

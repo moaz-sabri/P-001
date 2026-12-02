@@ -1,0 +1,7 @@
+<section class="section alt" id="items"><div class="container">
+  <h2 class="text-center">{{ sec.title }}</h2>
+  {% if d.intro %}<p class="text-center text-secondary">{{ d.intro }}</p>{% endif %}
+  {% if not sec.items %}<p class="text-center text-secondary">سيتم إضافة {{ type.items }} قريبًا.</p>{% endif %}
+  <div class="row g-4 mt-1">{% for it in sec.items %}<div class="col-6 col-md-4">{% include 'partials/item_card.twig' %}</div>{% endfor %}</div>
+  <p class="text-center mt-4"><a class="btn btn-outline-primary" href="{{ url('/items') }}">عرض الكل</a></p>
+</div></section>

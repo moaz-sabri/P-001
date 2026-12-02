@@ -1,0 +1,17 @@
+{% set kind = type.inquiry %}
+<form method="post" action="{{ url('/inquire') }}" class="row g-3">
+  {{ csrf_field() }}
+  <input type="hidden" name="item_id" value="{{ item.id ?? '' }}">
+  <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="col-md-6"><label class="form-label">الاسم</label><input class="form-control" name="name" required maxlength="150"></div>
+  <div class="col-md-6"><label class="form-label">الهاتف</label><input class="form-control" name="phone" inputmode="tel" maxlength="30"></div>
+  <div class="col-12"><label class="form-label">البريد الإلكتروني (اختياري)</label><input class="form-control" type="email" name="email" maxlength="150"></div>
+  {% if kind == 'booking' %}
+    <div class="col-md-6"><label class="form-label">التاريخ</label><input class="form-control" type="date" name="date_wanted" min="{{ today() }}" required></div>
+    <div class="col-md-6"><label class="form-label">الوقت</label><input class="form-control" type="time" name="time_wanted"></div>
+  {% elseif kind == 'order' %}
+    <div class="col-md-4"><label class="form-label">الكمية</label><input class="form-control" type="number" name="quantity" value="1" min="1" max="99"></div>
+  {% endif %}
+  <div class="col-12"><label class="form-label">{{ kind == 'order' ? 'ملاحظات / العنوان' : 'رسالتك' }}</label><textarea class="form-control" name="message" rows="3" maxlength="2000"></textarea></div>
+  <div class="col-12"><button class="btn btn-accent">{{ kind == 'message' ? 'إرسال' : type.cta }}</button></div>
+</form>

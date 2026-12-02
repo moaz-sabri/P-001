@@ -1,0 +1,46 @@
+{% set rtl = s.lang == 'ar' %}
+{% set radius = {'none': '0', 'sm': '.35rem', 'md': '.75rem', 'lg': '1.25rem'}[s.radius] ?? '.75rem' %}
+<!doctype html>
+<html lang="{{ s.lang }}" dir="{{ rtl ? 'rtl' : 'ltr' }}" data-bs-theme="{{ s.theme == 'dark' ? 'dark' : 'light' }}" data-theme-mode="{{ s.theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ s.name }}{% if s.tagline %} | {{ s.tagline }}{% endif %}{% endblock %}</title>
+  <meta name="description" content="{{ s.meta_description ?: s.tagline }}">
+  <meta name="theme-color" content="{{ s.primary }}">
+  <link rel="stylesheet" href="{{ asset(rtl ? 'css/app.rtl.css' : 'css/app.css') }}">
+  <style>:root{--bs-primary:{{ s.primary }};--bs-primary-rgb:{{ hex_rgb(s.primary) }};--bs-link-color:{{ s.primary }};--accent:{{ s.accent }};--site-radius:{{ radius }}}</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-md site-nav sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url('/') }}">
+      {% if s.logo %}<img src="{{ url(s.logo) }}" alt="" height="36">{% endif %}<span>{{ s.name }}</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="القائمة"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav ms-auto align-items-md-center gap-md-2">
+        <li class="nav-item"><a class="nav-link" href="{{ url('/') }}">الرئيسية</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url('/items') }}">{{ type.items }}</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url('/#contact') }}">تواصل</a></li>
+        <li class="nav-item"><button class="btn btn-sm btn-outline-secondary" data-theme-toggle aria-label="الوضع الليلي">◐</button></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+{% if flash %}<div class="alert alert-{{ flash.type }} text-center rounded-0 mb-0" role="status">{{ flash.msg }}</div>{% endif %}
+<main>{% block content %}{% endblock %}</main>
+<footer class="footer py-4 mt-5 text-center">
+  <div class="container">
+    <div class="d-flex gap-3 justify-content-center mb-2">
+      {% for key, label in {'instagram': 'Instagram', 'facebook': 'Facebook', 'x': 'X', 'tiktok': 'TikTok', 'youtube': 'YouTube'} %}
+        {% if attribute(s, key) %}<a href="{{ attribute(s, key) }}" rel="noopener" target="_blank">{{ label }}</a>{% endif %}
+      {% endfor %}
+    </div>
+    <p class="mb-0">© {{ year() }} {{ s.name }}{% if s.footer %} — {{ s.footer }}{% endif %}</p>
+  </div>
+</footer>
+{% if s.whatsapp %}<a class="wa-float" target="_blank" rel="noopener" href="https://wa.me/{{ digits(s.whatsapp) }}">واتساب</a>{% endif %}
+<script src="{{ asset('js/app.js') }}" defer></script>
+</body>
+</html>

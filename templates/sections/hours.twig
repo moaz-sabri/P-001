@@ -1,0 +1,4 @@
+<section class="section alt"><div class="container" style="max-width:640px">
+  <h2 class="text-center">{{ sec.title }}</h2>
+  <table class="table"><tbody>{% for r in d.list ?? [] %}<tr><th>{{ r[0] }}</th><td>{{ r[1] }}</td></tr>{% endfor %}</tbody></table>
+</div></section>

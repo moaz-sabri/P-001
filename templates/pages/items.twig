@@ -1,0 +1,19 @@
+{% extends 'layouts/site.twig' %}
+{% block title %}{{ type.items }} | {{ s.name }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ type.items }}</h1>
+  <form class="row g-2 mb-4" method="get" action="{{ url('/items') }}">
+    <div class="col"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="بحث..."></div>
+    {% if categories %}
+    <div class="col-auto"><select class="form-select" name="cat" onchange="this.form.submit()">
+      <option value="0">كل التصنيفات</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ cat == c.id ? 'selected' }}>{{ c.name }}</option>{% endfor %}
+    </select></div>
+    {% endif %}
+    <div class="col-auto"><button class="btn btn-primary">بحث</button></div>
+  </form>
+  {% if not items %}<p class="text-secondary">لا توجد نتائج.</p>{% endif %}
+  <div class="row g-4">{% for it in items %}<div class="col-6 col-md-4 col-lg-3">{% include 'partials/item_card.twig' %}</div>{% endfor %}</div>
+</div></section>
+{% endblock %}

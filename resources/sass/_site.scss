@@ -1,0 +1,29 @@
+.site-nav { border-bottom: 1px solid var(--bs-border-color); background: var(--bs-body-bg); }
+.site-nav .navbar-brand { font-weight: 700; display: flex; align-items: center; gap: .6rem; }
+.section { padding-block: 4rem; &.alt { background: var(--bs-tertiary-bg); } @media (max-width: 767px) { padding-block: 2.5rem; } }
+.section h2 { font-size: 1.8rem; margin-bottom: 1rem; }
+
+.hero {
+  padding-block: 6rem; color: #fff; background-size: cover; background-position: center;
+  background-image: linear-gradient(135deg, var(--bs-primary), color-mix(in srgb, var(--bs-primary) 55%, #000));
+  h1 { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 700; }
+  .lead { max-width: 46ch; opacity: .95; }
+  &.hero-center { text-align: center; .lead { margin-inline: auto; } }
+  .hero-img { width: 100%; max-height: 420px; object-fit: cover; border-radius: var(--site-radius); }
+  @media (max-width: 767px) { padding-block: 3.5rem; }
+}
+
+.item-card { height: 100%; transition: transform .2s, box-shadow .2s; &:hover { transform: translateY(-3px); box-shadow: var(--bs-box-shadow); } }
+.item-card .thumb { display: block; aspect-ratio: 4/3; background: var(--bs-tertiary-bg); img { width: 100%; height: 100%; object-fit: cover; } }
+.item-card h3 { font-size: 1.1rem; a { color: var(--bs-body-color); text-decoration: none; } }
+.ph { display: grid; place-items: center; height: 100%; font-size: 2.5rem; opacity: .4; }
+.price { color: var(--accent); font-weight: 700; &.big { font-size: 1.6rem; } }
+
+.feature { text-align: center; padding: 1.5rem; height: 100%; .icon { font-size: 2.2rem; } }
+.stat-num { display: block; font-size: 2.2rem; font-weight: 700; color: var(--bs-primary); }
+.ticks { list-style: none; padding: 0; li::before { content: "✓"; color: var(--accent); margin-inline-end: .5rem; font-weight: 700; } }
+.gallery img { aspect-ratio: 1; object-fit: cover; width: 100%; border-radius: var(--site-radius); }
+.cta-band { background: var(--bs-primary); color: #fff; }
+.wa-float { position: fixed; inset-inline-start: 1rem; bottom: 1rem; z-index: 30; background: #25d366; color: #fff; padding: .6rem 1rem; border-radius: 999px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.footer { border-top: 1px solid var(--bs-border-color); color: var(--bs-secondary-color); }
+.footer a { color: inherit; }
