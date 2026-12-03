@@ -1,4 +1,4 @@
-<section class="section alt"><div class="container" style="max-width:640px">
-  <h2 class="text-center">{{ sec.title }}</h2>
-  <table class="table"><tbody>{% for r in d.list ?? [] %}<tr><th>{{ r[0] }}</th><td>{{ r[1] }}</td></tr>{% endfor %}</tbody></table>
+<section class="section"><div class="container" style="max-width:640px">
+  <h2 class="section-title">{{ sec.title }}</h2>
+  <div class="hours surface">{% for r in d.list ?? [] %}<div class="row-h"><span>{{ r[0] }}</span><span>{{ r[1] }}</span></div>{% endfor %}</div>
 </div></section>

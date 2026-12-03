@@ -17,7 +17,15 @@ final class Migrator
      * Example: ['ALTER TABLE items ADD COLUMN sku VARCHAR(60) NULL']
      * @var list<list<string>>
      */
-    private const MIGRATIONS = [];
+    private const MIGRATIONS = [
+        // 1: product data for search engines (brand, SKU, availability, specs "name | value" per line)
+        [
+            'ALTER TABLE items ADD COLUMN brand VARCHAR(120) NULL',
+            'ALTER TABLE items ADD COLUMN sku VARCHAR(60) NULL',
+            "ALTER TABLE items ADD COLUMN availability VARCHAR(20) NOT NULL DEFAULT 'in_stock'",
+            'ALTER TABLE items ADD COLUMN specs {TXT} NULL',
+        ],
+    ];
 
     public static function latest(): int
     {

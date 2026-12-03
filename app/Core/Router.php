@@ -41,6 +41,6 @@ final class Router
             }
             return $run($req);
         }
-        return new Response(View::render('pages/404'), 404);
+        return new Response(View::render('pages/404', ['seo' => \App\Services\SeoService::noindex()]), 404);
     }
 }

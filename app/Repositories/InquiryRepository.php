@@ -43,6 +43,19 @@ final class InquiryRepository
         return array_column(DB::all('SELECT status, COUNT(*) AS c FROM inquiries GROUP BY status'), 'c', 'status');
     }
 
+    /** Inquiries per day for the last $days days (oldest first), for the dashboard chart. */
+    public function daily(int $days = 14): array
+    {
+        $since = date('Y-m-d 00:00:00', strtotime('-' . ($days - 1) . ' days'));
+        $rows = array_column(DB::all('SELECT SUBSTR(created_at, 1, 10) AS d, COUNT(*) AS c FROM inquiries WHERE created_at >= ? GROUP BY d', [$since]), 'c', 'd');
+        $out = [];
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $t = strtotime("-$i days");
+            $out[] = ['label' => date('m/d', $t), 'n' => (int) ($rows[date('Y-m-d', $t)] ?? 0)];
+        }
+        return $out;
+    }
+
     public function recentFromIp(string $hash, int $minutes = 60): int
     {
         $since = date('Y-m-d H:i:s', time() - $minutes * 60);

@@ -1,13 +1,12 @@
 {% extends 'layouts/admin.twig' %}
+{% set subtitle = 'نظّم ' ~ type.items ~ ' في تصنيفات يسهل تصفحها.' %}
 {% block content %}
-<form method="post" action="{{ url('/admin/categories') }}" class="d-flex gap-2 mb-3">{{ csrf_field() }}<input class="form-control w-auto" name="name" placeholder="تصنيف جديد" required><button class="btn btn-primary">إضافة</button></form>
-<table class="table align-middle bg-body"><tbody>
+<form method="post" action="{{ url('/admin/categories') }}" class="a-card d-flex gap-2 flex-wrap mb-3">{{ csrf_field() }}<input class="form-control w-auto flex-grow-1" name="name" placeholder="تصنيف جديد" required><button class="btn btn-primary">{{ icon('plus') }} إضافة</button></form>
 {% for c in categories %}
-<tr>
-  <td><form method="post" action="{{ url('/admin/categories/' ~ c.id) }}" class="d-flex gap-2">{{ csrf_field() }}<input class="form-control" name="name" value="{{ c.name }}"><button class="btn btn-sm btn-outline-primary">حفظ</button></form></td>
-  <td>{{ c.items_count }}</td>
-  <td><form method="post" action="{{ url('/admin/categories/' ~ c.id ~ '/delete') }}" data-confirm="حذف التصنيف؟ (العناصر تبقى دون تصنيف)">{{ csrf_field() }}<button class="btn btn-sm btn-outline-danger">حذف</button></form></td>
-</tr>
+<div class="a-card a-sec" style="--k:{{ min(loop.index0, 10) }}">
+  <span class="num">{{ c.items_count }}</span>
+  <form method="post" action="{{ url('/admin/categories/' ~ c.id) }}" class="d-flex gap-2 flex-grow-1">{{ csrf_field() }}<input class="form-control" name="name" value="{{ c.name }}" aria-label="اسم التصنيف"><button class="btn btn-outline-primary">حفظ</button></form>
+  <form method="post" action="{{ url('/admin/categories/' ~ c.id ~ '/delete') }}" data-confirm="حذف التصنيف؟ (العناصر تبقى دون تصنيف)">{{ csrf_field() }}<button class="btn btn-outline-danger" aria-label="حذف">{{ icon('trash') }}</button></form>
+</div>
 {% endfor %}
-</tbody></table>
 {% endblock %}

@@ -32,6 +32,10 @@ final class ItemService
             'featured' => $r->input('featured') ? 1 : 0,
             'active' => $r->input('active') ? 1 : 0,
             'position' => (int) $r->input('position', 0),
+            'brand' => $r->str('brand', 120) ?: null,
+            'sku' => $r->str('sku', 60) ?: null,
+            'availability' => in_array($r->input('availability'), ['in_stock', 'out_of_stock', 'preorder'], true) ? $r->input('availability') : 'in_stock',
+            'specs' => mb_substr(trim((string) $r->input('specs', '')), 0, 3000) ?: null,
             'link' => preg_match('#^https?://#i', $r->str('link')) ? $r->str('link') : null,
             'image' => $old['image'] ?? null,
         ];

@@ -9,6 +9,12 @@
     {% if type.prices %}<div class="col-md-6"><label class="form-label">السعر ({{ s.currency }})</label><input class="form-control" name="price" inputmode="decimal" value="{{ item.price ?? '' }}"></div>{% endif %}
     <div class="col-md-6"><label class="form-label">التصنيف</label><select class="form-select" name="category_id"><option value="">—</option>{% for c in categories %}<option value="{{ c.id }}" {{ (item.category_id ?? 0) == c.id ? 'selected' }}>{{ c.name }}</option>{% endfor %}</select></div>
   </div>
+  <div class="row g-2">
+    <div class="col-md-4"><label class="form-label">العلامة التجارية</label><input class="form-control" name="brand" value="{{ item.brand ?? '' }}" maxlength="120"></div>
+    <div class="col-md-4"><label class="form-label">رمز المنتج (SKU)</label><input class="form-control" name="sku" value="{{ item.sku ?? '' }}" maxlength="60" dir="ltr"></div>
+    <div class="col-md-4"><label class="form-label">التوفر</label><select class="form-select" name="availability">{% for k, l in {'in_stock': 'متوفر', 'out_of_stock': 'غير متوفر', 'preorder': 'طلب مسبق'} %}<option value="{{ k }}" {{ (item.availability ?? 'in_stock') == k ? 'selected' }}>{{ l }}</option>{% endfor %}</select></div>
+  </div>
+  <div><label class="form-label">المواصفات (سطر لكل مواصفة: الاسم | القيمة)</label><textarea class="form-control" name="specs" rows="5" placeholder="الأبعاد | 210 × 90 سم&#10;الخامة | خشب زان">{{ item.specs ?? '' }}</textarea></div>
   <div><label class="form-label">الصورة</label>
     {% if item.image ?? false %}<div class="mb-2"><img class="thumb-sm" src="{{ url(item.image) }}" alt=""> <label class="ms-2"><input type="checkbox" name="clear_image" value="1"> حذف</label></div>{% endif %}
     <input class="form-control" type="file" name="image" accept="image/*"></div>

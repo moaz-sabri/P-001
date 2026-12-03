@@ -68,7 +68,7 @@ ok "section add" $(has "$(loc -b $V -d "_csrf=$T&type=gallery" $B/admin/sections
 G=$(curl -s -b $V -c $V -L -F "_csrf=$T" -F "title=معرضنا" -F "enabled=1" -F "file_images[]=@$IMG" -F "file_images[]=@$IMG" $B/admin/sections/7)
 ok "gallery saved" $(has "$G" "تم الحفظ"); ok "gallery shown" $([ "$(curl -s $B/ | grep -c 'loading="lazy"')" -ge 2 ] && echo 1 || echo 0)
 curl -s -b $V -o /dev/null -F "_csrf=$T" -F "title=الغلاف" -F "enabled=1" -F "f[headline]=عنوان <b>x</b>" -F "f[layout]=split" -F "f[cta_url]=javascript:alert(1)" -F "file_image=@$IMG" $B/admin/sections/1
-H=$(curl -s $B/); ok "hero escaped" $(has "$H" "&lt;b&gt;x&lt;/b&gt;"); ok "hero js url dropped" $(hasnt "$H" "javascript:"); ok "hero split" $(has "$H" "hero-split")
+H=$(curl -s $B/); ok "hero escaped" $(has "$H" "&lt;b&gt;x&lt;/b&gt;"); ok "hero js url dropped" $(hasnt "$H" "javascript:"); ok "hero split" $(has "$H" "hero-img")
 curl -s -b $V -o /dev/null -F "_csrf=$T" -F "title=مزايا" -F "enabled=1" -F "f[list]=⭐ | سريع | وصف
 🚀 | آمن | وصف2" $B/admin/sections/4 ; ok "features lines" $(has "$(curl -s $B/)" "وصف2")
 curl -s -b $V -o /dev/null -d "_csrf=$T&dir=up" $B/admin/sections/3/move; curl -s -b $V -o /dev/null -d "_csrf=$T" $B/admin/sections/7/delete

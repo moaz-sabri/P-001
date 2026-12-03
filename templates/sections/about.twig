@@ -1,8 +1,8 @@
-<section class="section" id="about"><div class="container"><div class="row g-4 align-items-center">
-  <div class="{{ d.image ? 'col-md-6' : 'col-12' }}">
-    <h2>{{ sec.title }}</h2>
-    <p>{{ (d.body ?? '')|nl2br }}</p>
+<section class="section" id="about"><div class="container"><div class="split">
+  {% if d.image %}<img class="ph-img" src="{{ url(d.image) }}" alt="" loading="lazy">{% endif %}
+  <div>
+    <h2 class="section-title">{{ sec.title }}</h2>
+    <p class="muted fs-5 mb-0">{{ (d.body ?? '')|nl2br }}</p>
     {% if d.bullets %}<ul class="ticks">{% for b in d.bullets %}<li>{{ b[0] }}</li>{% endfor %}</ul>{% endif %}
   </div>
-  {% if d.image %}<div class="col-md-6"><img class="img-fluid rounded" src="{{ url(d.image) }}" alt="" loading="lazy"></div>{% endif %}
 </div></div></section>

@@ -31,6 +31,10 @@ try {
         exit;
     }
 
+    if (str_starts_with($req->path, '/admin')) {
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+
     $router = new Router();
     $site = new SiteController();
     $auth = new AuthController();
@@ -41,6 +45,8 @@ try {
     $router->get('/items', [$site, 'items']);
     $router->get('/items/{id}', [$site, 'item']);
     $router->post('/inquire', [$site, 'inquire']);
+    $router->get('/robots.txt', [$site, 'robots']);
+    $router->get('/sitemap.xml', [$site, 'sitemap']);
 
     $router->get('/admin/setup', [$auth, 'setupForm']);
     $router->post('/admin/setup', [$auth, 'setup']);

@@ -1,4 +1,4 @@
-<section class="section alt"><div class="container">
-  <h2 class="text-center">{{ sec.title }}</h2>
-  <div class="row g-4 mt-1">{% for r in d.list ?? [] %}<div class="col-md-4"><blockquote class="card card-body h-100 mb-0"><p>{{ r[1] }}</p><cite class="text-secondary">— {{ r[0] }}</cite></blockquote></div>{% endfor %}</div>
+<section class="section band"><div class="container">
+  <h2 class="section-title">{{ sec.title }}</h2>
+  <div class="cols c3 c2m" style="grid-template-columns:1fr">{% for r in d.list ?? [] %}<figure class="quote"><div class="stars" aria-label="خمس نجوم">★★★★★</div><blockquote class="m-0">{{ r[1] }}</blockquote><cite>{{ r[0] }}</cite></figure>{% endfor %}</div>
 </div></section>

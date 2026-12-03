@@ -54,6 +54,8 @@ final class SettingsService
                 in_array($k, self::COLORS, true) => preg_match('/^#[0-9a-f]{6}$/i', $v) ? $v : $defaults[$k],
                 in_array($k, self::URLS, true) => ($v === '' || preg_match('#^https?://#i', $v)) ? $v : '',
                 $k === 'whatsapp', $k === 'phone' => preg_replace('/[^\d+\s()-]/', '', $v) ?? '',
+                $k === 'currency_code' => preg_match('/^[A-Za-z]{3}$/', $v) ? strtoupper($v) : $defaults[$k],
+                $k === 'country' => preg_match('/^[A-Za-z]{2}$/', $v) ? strtoupper($v) : $defaults[$k],
                 $k === 'logo' => (str_starts_with($v, 'uploads/') && !str_contains($v, '..')) ? $v : '',
                 default => $v,
             };

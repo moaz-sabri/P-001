@@ -17,4 +17,8 @@ return [
     'instagram' => '', 'facebook' => '', 'x' => '', 'tiktok' => '', 'youtube' => '',
     'footer' => '',
     'meta_description' => '',
+    // SEO / structured data
+    'legal_name' => '',        // registered company name (Organization schema)
+    'currency_code' => 'SAR',  // ISO 4217, used in Offer.priceCurrency
+    'city' => '', 'country' => 'SA',   // country = ISO 3166-1 alpha-2
 ];

@@ -1,19 +1,23 @@
 {% extends 'layouts/site.twig' %}
+{% set active = 'items' %}
 {% block title %}{{ type.items }} | {{ s.name }}{% endblock %}
 {% block content %}
-<section class="section"><div class="container">
-  <h1>{{ type.items }}</h1>
-  <form class="row g-2 mb-4" method="get" action="{{ url('/items') }}">
-    <div class="col"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="بحث..."></div>
-    {% if categories %}
-    <div class="col-auto"><select class="form-select" name="cat" onchange="this.form.submit()">
-      <option value="0">كل التصنيفات</option>
-      {% for c in categories %}<option value="{{ c.id }}" {{ cat == c.id ? 'selected' }}>{{ c.name }}</option>{% endfor %}
-    </select></div>
-    {% endif %}
-    <div class="col-auto"><button class="btn btn-primary">بحث</button></div>
+<section class="section" style="padding-top:28px"><div class="container d-flex flex-column gap-4">
+  <div><h1 class="h2 mb-1">{{ type.items }}</h1><p class="muted mb-0">ابحث أو اختر تصنيفًا.</p></div>
+  <form method="get" action="{{ url('/items') }}" class="d-flex flex-column gap-3">
+    <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="ابحث هنا" aria-label="بحث">
+    {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
   </form>
-  {% if not items %}<p class="text-secondary">لا توجد نتائج.</p>{% endif %}
-  <div class="row g-4">{% for it in items %}<div class="col-6 col-md-4 col-lg-3">{% include 'partials/item_card.twig' %}</div>{% endfor %}</div>
+  {% if categories %}
+  <div class="cat-chips" role="group" aria-label="التصنيفات">
+    <a class="{{ not cat ? 'on' }}" href="{{ url('/items') }}{{ q ? '?q=' ~ q|url_encode }}">الكل</a>
+    {% for c in categories %}<a class="{{ cat == c.id ? 'on' }}" href="{{ url('/items') }}?cat={{ c.id }}{{ q ? '&q=' ~ q|url_encode }}">{{ c.name }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  {% if items %}
+  <div class="cols c4">{% for it in items %}{% include 'partials/item_card.twig' %}{% endfor %}</div>
+  {% else %}
+  <div class="empty"><strong class="fs-5">لا توجد نتائج</strong><span class="muted">جرّب كلمة أخرى أو اختر «الكل».</span><a class="btn btn-primary" href="{{ url('/items') }}">عرض الكل</a></div>
+  {% endif %}
 </div></section>
 {% endblock %}

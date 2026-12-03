@@ -24,13 +24,55 @@ final class AdminController extends BaseController
 
     public function dashboard(Request $r): Response
     {
+        $h = (int) date('G');
+        $inq = new InquiryRepository();
+        $chart = $inq->daily(14);
+        $max = max(1, ...array_column($chart, 'n'));
+        foreach ($chart as &$c) {
+            $c['pct'] = (int) round($c['n'] / $max * 100);
+        }
+        unset($c);
         return $this->page('admin/dashboard', [
             'title' => 'لوحة التحكم',
+            'greeting' => $h < 5 ? 'مساء الخير' : ($h < 12 ? 'صباح الخير' : ($h < 18 ? 'نهارك سعيد' : 'مساء الخير')),
+            'chart' => $chart,
+            'chartTotal' => array_sum(array_column($chart, 'n')),
+            'seo' => $this->seoHealth(),
             'counts' => (new InquiryRepository())->countByStatus(),
             'itemsCount' => (new ItemRepository())->count(),
             'sectionsCount' => count((new SectionService())->all()),
             'latest' => array_slice((new InquiryRepository())->list(), 0, 5),
         ]);
+    }
+
+    /** Checklist of what search engines need; score = share of checks passed. */
+    private function seoHealth(): array
+    {
+        $s = $this->settings->all();
+        $type = $this->settings->siteType();
+        $items = (new ItemRepository())->list(true);
+        $count = static fn (callable $f): int => count(array_filter($items, $f));
+        $noImg = $count(fn ($i) => empty($i['image']));
+        $noDesc = $count(fn ($i) => mb_strlen(trim((string) $i['description'])) < 60);
+        $product = ($type['schema'] ?? '') === 'Product';
+        $url = (string) env('APP_URL', '');
+        $rows = [
+            [$url !== '' && !str_contains($url, 'example.com'), 'عنوان الموقع الحقيقي', 'ضع الدومين في APP_URL داخل ملف .env', null],
+            [$s['legal_name'] !== '' && $s['city'] !== '' && $s['phone'] !== '', 'بيانات الشركة', 'الاسم الرسمي والمدينة والهاتف من الإعدادات', '/admin/settings'],
+            [mb_strlen($s['meta_description']) >= 70, 'وصف الموقع', 'اكتب وصفًا من 70 حرفًا فأكثر', '/admin/settings'],
+            [$s['logo'] !== '', 'الشعار', 'يظهر في نتائج البحث ومشاركة الروابط', '/admin/settings'],
+            [$items && $noImg === 0, 'صور ' . $type['items'], $noImg . ' بدون صورة', '/admin/items'],
+            [$items && $noDesc === 0, 'وصف كافٍ', $noDesc . ' بوصف أقل من 60 حرفًا', '/admin/items'],
+        ];
+        if ($product) {
+            $noSku = $count(fn ($i) => empty($i['sku']));
+            $noSpec = $count(fn ($i) => empty($i['specs']));
+            $rows[] = [$items && $noSku === 0, 'رمز المنتج SKU', $noSku . ' بدون SKU', '/admin/items'];
+            $rows[] = [$items && $noSpec === 0, 'مواصفات المنتجات', $noSpec . ' بدون مواصفات', '/admin/items'];
+        }
+        $checks = array_map(fn ($r) => ['ok' => (bool) $r[0], 'label' => $r[1], 'hint' => $r[0] ? '' : $r[2], 'href' => $r[3]], $rows);
+        $ok = count(array_filter($checks, fn ($c) => $c['ok']));
+        return ['score' => (int) round($ok / count($checks) * 100), 'checks' => $checks];
     }
 
     public function help(Request $r): Response

@@ -21,6 +21,8 @@ final class View
             'type' => $settings->siteType(),
             'flash' => Session::flash(),
             'csrf' => Session::csrf(),
+            'seo' => \App\Services\SeoService::page(),
+            'req_path' => rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/'),
         ];
         return self::twig()->render($name . '.twig', $data);
     }
@@ -51,6 +53,25 @@ final class View
         }));
         $twig->addFunction(new TwigFunction('lines_text', fn (array $rows): string => implode("\n", array_map(fn ($r) => implode(' | ', (array) $r), $rows))));
         $twig->addFunction(new TwigFunction('digits', fn (string $s): string => preg_replace('/\D/', '', $s) ?? ''));
+        $twig->addFunction(new TwigFunction('json_ld', fn (array $g): string => \App\Services\SeoService::jsonLd($g), $html));
+        $twig->addFunction(new TwigFunction('specs', fn (?string $raw): array => \App\Services\SeoService::specs($raw)));
+        $twig->addFunction(new TwigFunction('availability_label', fn (?string $k): string => \App\Services\SeoService::AVAILABILITY_LABELS[$k ?? 'in_stock'] ?? ''));
+        $twig->addFunction(new TwigFunction('icon', fn (string $n, string $c = ''): string => '<svg class="ic ' . e($c) . '" aria-hidden="true"><use href="#i-' . e($n) . '"/></svg>', $html));
+        $twig->addFunction(new TwigFunction('inq_counts', fn (): array => (new \App\Repositories\InquiryRepository())->countByStatus()));
+        $twig->addFunction(new TwigFunction('ago', function (?string $dt): string {
+            $t = $dt ? strtotime($dt) : false;
+            if (!$t) {
+                return '';
+            }
+            $d = max(0, time() - $t);
+            return match (true) {
+                $d < 60 => 'الآن',
+                $d < 3600 => 'منذ ' . intdiv($d, 60) . ' د',
+                $d < 86400 => 'منذ ' . intdiv($d, 3600) . ' س',
+                $d < 604800 => 'منذ ' . intdiv($d, 86400) . ' يوم',
+                default => date('Y/m/d', $t),
+            };
+        }));
         $twig->addFunction(new TwigFunction('today', fn (): string => date('Y-m-d')));
         $twig->addFunction(new TwigFunction('year', fn (): string => date('Y')));
         return self::$twig = $twig;

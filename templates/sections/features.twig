@@ -1,7 +1,7 @@
 <section class="section"><div class="container">
-  <h2 class="text-center">{{ sec.title }}</h2>
-  {% if d.intro %}<p class="text-center text-secondary">{{ d.intro }}</p>{% endif %}
-  <div class="row g-4 mt-1">
-    {% for r in d.list ?? [] %}<div class="col-md-4"><div class="card feature"><span class="icon">{{ r[0] }}</span><h3 class="h5">{{ r[1] }}</h3><p class="mb-0">{{ r[2] }}</p></div></div>{% endfor %}
+  <h2 class="section-title">{{ sec.title }}</h2>
+  {% if d.intro %}<p class="muted" style="margin-top:-1rem;margin-bottom:1.5rem">{{ d.intro }}</p>{% endif %}
+  <div class="cols c4">
+    {% for r in d.list ?? [] %}<div class="feature surface"><span class="icon">{{ r[0] }}</span><h3>{{ r[1] }}</h3><p>{{ r[2] }}</p></div>{% endfor %}
   </div>
 </div></section>

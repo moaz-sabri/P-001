@@ -6,9 +6,18 @@
     "css:site": "sass --quiet --style=compressed --no-source-map --load-path=node_modules resources/sass/app.scss public/css/app.css && rtlcss public/css/app.css public/css/app.rtl.css",
     "css:admin": "sass --quiet --style=compressed --no-source-map --load-path=node_modules resources/sass/admin.scss public/css/admin.css && rtlcss public/css/admin.css public/css/admin.rtl.css",
     "js": "esbuild resources/js/app.js --bundle --minify --target=es2019 --outfile=public/js/app.js",
-    "build": "npm run css:site && npm run css:admin && npm run js",
-    "watch": "npm run build && chokidar \"resources/**/*\" -c \"npm run build\""
+    "build": "npm run fonts && npm run css:site && npm run css:admin && npm run js",
+    "watch": "npm run build && chokidar \"resources/**/*\" -c \"npm run build\"",
+    "fonts": "node resources/build-fonts.mjs"
   },
-  "dependencies": { "bootstrap": "^5.3.3" },
-  "devDependencies": { "chokidar-cli": "^3.0.0", "esbuild": "^0.25.0", "rtlcss": "^4.3.0", "sass": "^1.83.0" }
+  "dependencies": {
+    "bootstrap": "^5.3.3"
+  },
+  "devDependencies": {
+    "chokidar-cli": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "rtlcss": "^4.3.0",
+    "sass": "^1.83.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0"
+  }
 }

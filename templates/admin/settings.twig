@@ -18,6 +18,15 @@
     <div class="row g-2"><div class="col-md-6"><label class="form-label">العملة</label><input class="form-control" name="s[currency]" value="{{ s.currency }}" maxlength="10"></div>
     <div class="col-md-6"><label class="form-label">اللغة</label><select class="form-select" name="s[lang]">{{ m.opt('ar', s.lang, 'العربية (RTL)') }}{{ m.opt('en', s.lang, 'English (LTR)') }}</select></div></div>
   </fieldset>
+  <fieldset class="card card-body"><legend class="h6">محركات البحث (SEO)</legend>
+    <div class="row g-2">
+      <div class="col-md-6"><label class="form-label">الاسم الرسمي للشركة</label><input class="form-control" name="s[legal_name]" value="{{ s.legal_name }}" maxlength="200"></div>
+      <div class="col-md-6"><label class="form-label">المدينة</label><input class="form-control" name="s[city]" value="{{ s.city }}" maxlength="100"></div>
+      <div class="col-md-6"><label class="form-label">رمز الدولة (SA)</label><input class="form-control" name="s[country]" value="{{ s.country }}" maxlength="2" dir="ltr"></div>
+      <div class="col-md-6"><label class="form-label">رمز العملة ISO (SAR)</label><input class="form-control" name="s[currency_code]" value="{{ s.currency_code }}" maxlength="3" dir="ltr"></div>
+    </div>
+    <small class="text-secondary mt-2">تُستخدم في بيانات Google المنظّمة (الشركة، السعر، العنوان). عنوان الموقع الأساسي يُضبط من APP_URL في ملف .env.</small>
+  </fieldset>
   <fieldset class="card card-body"><legend class="h6">المظهر</legend>
     <div class="row g-2">
       <div class="col-md-3"><label class="form-label">اللون الأساسي</label><input class="form-control form-control-color w-100" type="color" name="s[primary]" value="{{ s.primary }}"></div>
