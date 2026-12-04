@@ -1,5 +1,8 @@
+# Managed by Foundation — do not edit in the project.
 * text=auto eol=lf
-*.sh text eol=lf
-bin/console text eol=lf
 *.png binary
-*.webp binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.zip binary
+*.bat text eol=crlf

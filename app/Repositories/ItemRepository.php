@@ -3,59 +3,70 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Core\Database as DB;
+use App\Models\Inquiry;
 use App\Models\Item;
+use Illuminate\Database\Eloquent\Builder;
 
 final class ItemRepository
 {
     /** @return list<Item> */
     public function list(bool $onlyActive = true, ?int $categoryId = null, bool $featured = false, ?int $limit = null, string $q = ''): array
     {
-        $w = [];
-        $p = [];
+        $query = $this->base();
         if ($onlyActive) {
-            $w[] = 'i.active = 1';
+            $query->where('i.active', 1);
         }
         if ($categoryId) {
-            $w[] = 'i.category_id = ?';
-            $p[] = $categoryId;
+            $query->where('i.category_id', $categoryId);
         }
         if ($featured) {
-            $w[] = 'i.featured = 1';
+            $query->where('i.featured', 1);
         }
         if ($q !== '') {
-            $w[] = '(i.title LIKE ? OR i.description LIKE ?)';
-            array_push($p, "%$q%", "%$q%");
+            $query->where(fn (Builder $w) => $w->where('i.title', 'like', "%$q%")->orWhere('i.description', 'like', "%$q%"));
         }
-        $sql = 'SELECT i.*, c.name AS category FROM items i LEFT JOIN categories c ON c.id = i.category_id'
-            . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY i.position, i.id DESC'
-            . ($limit ? ' LIMIT ' . (int) $limit : '');
-        return Item::collect(DB::all($sql, $p));
+        if ($limit) {
+            $query->limit($limit);
+        }
+        return $query->orderBy('i.position')->orderByDesc('i.id')->get()->all();
     }
 
     public function find(int $id): ?Item
     {
-        $row = DB::one('SELECT i.*, c.name AS category FROM items i LEFT JOIN categories c ON c.id = i.category_id WHERE i.id = ?', [$id]);
-        return $row ? Item::fromArray($row) : null;
+        return $this->base()->where('i.id', $id)->first();
     }
 
     public function save(?int $id, array $data): int
     {
         if ($id) {
-            DB::update('items', $id, $data);
+            Item::query()->whereKey($id)->update($data);
             return $id;
         }
-        return DB::insert('items', $data);
+        return (int) Item::query()->insertGetId($data);
     }
 
     public function delete(int $id): void
     {
-        DB::run('UPDATE inquiries SET item_id = NULL WHERE item_id = ?', [$id]);
-        DB::run('DELETE FROM items WHERE id = ?', [$id]);
+        Inquiry::query()->where('item_id', $id)->update(['item_id' => null]);
+        Item::query()->whereKey($id)->delete();
     }
 
     public function count(): int
     {
-        return (int) DB::one('SELECT COUNT(*) AS c FROM items')['c'];
+        return Item::query()->count();
+    }
+
+    /** Removes every item and restarts the ids (demo seeding). */
+    public function clear(): void
+    {
+        Item::query()->truncate();
+    }
+
+    /** Items joined with their category name (alias `category`). */
+    private function base(): Builder
+    {
+        return Item::query()->from('items as i')
+            ->leftJoin('categories as c', 'c.id', '=', 'i.category_id')
+            ->select('i.*', 'c.name as category');
     }
 }

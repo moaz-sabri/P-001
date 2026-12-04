@@ -164,9 +164,9 @@ final class SiteController extends BaseController
             'dir' => $s['lang'] === 'ar' ? 'rtl' : 'ltr',
             'lang' => $s['lang'],
             'icons' => [
-                ['src' => url('/assets/icons/icon-192.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '192x192', 'type' => 'image/png'],
-                ['src' => url('/assets/icons/icon-512.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '512x512', 'type' => 'image/png'],
-                ['src' => url('/assets/icons/icon-512.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ['src' => url('/icons/icon-192.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '192x192', 'type' => 'image/png'],
+                ['src' => url('/icons/icon-512.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '512x512', 'type' => 'image/png'],
+                ['src' => url('/icons/icon-512.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
         ];
         return new Response(
@@ -179,7 +179,7 @@ final class SiteController extends BaseController
     /**
      * Neutral placeholder PWA icon (solid brand color + rounded mark) generated with GD —
      * satisfies install requirements until a real icon/logo is uploaded.
-     * Replace by adding real files at public/assets/icons/icon-192.png and icon-512.png.
+     * Replace by adding real files at public/icons/icon-192.png and icon-512.png.
      */
     public function icon(Request $r, string $size): Response
     {

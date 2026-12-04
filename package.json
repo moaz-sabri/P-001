@@ -1,23 +1,30 @@
 {
-  "name": "site-template-assets",
+  "name": "p-001-site-template",
+  "version": "0.1.0",
   "private": true,
+  "type": "module",
+  "description": "Site Template",
   "license": "MIT",
   "scripts": {
-    "css:site": "sass --quiet --style=compressed --no-source-map --load-path=node_modules resources/sass/app.scss public/css/app.css && rtlcss public/css/app.css public/css/app.rtl.css",
-    "css:admin": "sass --quiet --style=compressed --no-source-map --load-path=node_modules resources/sass/admin.scss public/css/admin.css && rtlcss public/css/admin.css public/css/admin.rtl.css",
-    "js": "esbuild resources/js/app.js --bundle --minify --target=es2019 --outfile=public/js/app.js",
-    "build": "npm run fonts && npm run css:site && npm run css:admin && npm run js",
-    "watch": "npm run build && chokidar \"resources/**/*\" -c \"npm run build\"",
-    "fonts": "node resources/build-fonts.mjs"
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "eslint src tests scripts && node --test \"tests/**/*.test.mjs\"",
+    "lint": "eslint src tests scripts",
+    "check": "node scripts/check.mjs",
+    "build:fonts": "node scripts/build-fonts.mjs"
   },
   "dependencies": {
     "bootstrap": "^5.3.3"
   },
   "devDependencies": {
-    "chokidar-cli": "^3.0.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "esbuild": "^0.25.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
     "rtlcss": "^4.3.0",
-    "sass": "^1.83.0",
-    "@fontsource/ibm-plex-sans-arabic": "^5.3.0"
+    "sass": "^1.83.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

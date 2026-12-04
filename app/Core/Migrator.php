@@ -1,68 +1,95 @@
 <?php
+// Managed by Foundation (kit/full-stack/app/Core) — do not edit in the project.
 declare(strict_types=1);
 
 namespace App\Core;
 
 /**
- * Schema management, portable between MySQL and SQLite.
+ * Plain-SQL migrations, portable between MySQL and SQLite.
  *
- * - run() applies database/migrations/0000_base_schema.sql unconditionally (idempotent,
- *   IF NOT EXISTS), then any numbered migration files not yet applied, in filename order.
- * - The applied version lives in settings key "_schema" as the count of numbered migrations
- *   applied. Add a migration by appending a new `NNNN_description.sql` file (never edit or
- *   reorder existing ones). See docs/EXTENDING.md.
+ * - Files: database/migrations/NNNN_description.sql, applied once each, in filename order.
+ *   Never edit or reorder an applied file — add a new one.
+ * - Applied files are recorded in the `migrations` table.
+ * - Placeholders: {ID} auto-increment primary key, {TEXT} long text, {INT} integer,
+ *   {NOW} DEFAULT CURRENT_TIMESTAMP, {ENGINE} MySQL table options (empty on SQLite).
+ * - `php bin/console migrate:baseline` marks every file as applied (for databases created before v2).
  */
 final class Migrator
 {
-    private const BASE_SCHEMA_FILE = '0000_base_schema.sql';
-
-    public static function latest(): int
+    public static function run(): array
     {
-        return count(self::versionedFiles());
-    }
-
-    private static function current(): int
-    {
-        return (int) (Database::one("SELECT v FROM settings WHERE k = '_schema'")['v'] ?? 0);
-    }
-
-    public static function needed(): bool
-    {
-        Database::pdo();   // a connection failure must surface, not look like "no schema"
-        try {
-            return self::current() < self::latest() || Database::one("SELECT 1 FROM settings WHERE k = '_schema'") === null;
-        } catch (\PDOException) {
-            return true;   // settings table missing
+        self::ensureTable();
+        $done = self::applied();
+        $ran = [];
+        foreach (self::files() as $file) {
+            $name = basename($file);
+            if (isset($done[$name])) {
+                continue;
+            }
+            foreach (self::statements((string) file_get_contents($file)) as $sql) {
+                Database::pdo()->exec(strtr($sql, self::placeholders()));
+            }
+            Database::table('migrations')->insert(['name' => $name, 'applied_at' => date('Y-m-d H:i:s')]);
+            $ran[] = $name;
         }
+        return $ran;
     }
 
-    public static function run(): void
+    /** Marks migrations as applied without running them: all of them, or only the given file names. */
+    public static function baseline(?array $only = null): array
+    {
+        self::ensureTable();
+        $done = self::applied();
+        $marked = [];
+        foreach (self::files() as $file) {
+            $name = basename($file);
+            if (!isset($done[$name]) && ($only === null || in_array($name, $only, true))) {
+                Database::table('migrations')->insert(['name' => $name, 'applied_at' => date('Y-m-d H:i:s')]);
+                $marked[] = $name;
+            }
+        }
+        return $marked;
+    }
+
+    public static function pending(): array
+    {
+        self::ensureTable();
+        $done = self::applied();
+        return array_values(array_filter(array_map('basename', self::files()), fn (string $n) => !isset($done[$n])));
+    }
+
+    /** @return array<string,string> */
+    public static function placeholders(): array
     {
         $sqlite = Database::isSqlite();
-        $swap = [
+        return [
             '{ID}' => $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY',
+            '{TEXT}' => $sqlite ? 'TEXT' : 'LONGTEXT',
             '{TXT}' => $sqlite ? 'TEXT' : 'LONGTEXT',
+            '{INT}' => $sqlite ? 'INTEGER' : 'INT',
             '{NOW}' => 'DEFAULT CURRENT_TIMESTAMP',
             '{ENGINE}' => $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
-            '{INT}' => $sqlite ? 'INTEGER' : 'INT',
         ];
-
-        self::apply(self::migrationsPath() . '/' . self::BASE_SCHEMA_FILE, $swap);
-
-        $files = self::versionedFiles();
-        for ($v = self::current(); $v < count($files); $v++) {
-            self::apply($files[$v], $swap);
-        }
-
-        Database::run("DELETE FROM settings WHERE k = '_schema'");
-        Database::run("INSERT INTO settings (k, v) VALUES ('_schema', ?)", [(string) count($files)]);
     }
 
-    private static function apply(string $file, array $swap): void
+    private static function ensureTable(): void
     {
-        foreach (self::statements((string) file_get_contents($file)) as $sql) {
-            Database::pdo()->exec(strtr($sql, $swap));
-        }
+        $id = Database::isSqlite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
+        Database::pdo()->exec("CREATE TABLE IF NOT EXISTS migrations (id $id, name VARCHAR(190) NOT NULL UNIQUE, applied_at VARCHAR(19) NOT NULL)");
+    }
+
+    /** @return array<string,true> */
+    private static function applied(): array
+    {
+        return array_fill_keys(Database::table('migrations')->pluck('name')->all(), true);
+    }
+
+    /** @return list<string> */
+    private static function files(): array
+    {
+        $files = glob(base_path('database/migrations') . '/*.sql') ?: [];
+        sort($files, SORT_STRING);
+        return $files;
     }
 
     /** @return list<string> */
@@ -77,18 +104,5 @@ final class Migrator
             $lines[] = $line;
         }
         return array_values(array_filter(array_map('trim', explode(';', implode("\n", $lines))), fn (string $s) => $s !== ''));
-    }
-
-    /** @return list<string> absolute paths, sorted, excluding the base schema file */
-    private static function versionedFiles(): array
-    {
-        $files = glob(self::migrationsPath() . '/*.sql') ?: [];
-        sort($files, SORT_STRING);
-        return array_values(array_filter($files, fn (string $f) => basename($f) !== self::BASE_SCHEMA_FILE));
-    }
-
-    private static function migrationsPath(): string
-    {
-        return base_path('database/migrations');
     }
 }

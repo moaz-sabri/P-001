@@ -3,12 +3,12 @@
 شكرًا لاهتمامك! المشروع مفتوح المصدر (MIT).
 
 1. افتح Issue يصف الفكرة أو الخلل قبل العمل الكبير.
-2. اقرأ [docs/DEVELOPER.md](docs/DEVELOPER.md) و[docs/EXTENDING.md](docs/EXTENDING.md).
+2. اقرأ [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) و[docs/EXTENDING.md](docs/EXTENDING.md).
 3. فرع لكل تغيير؛ التزام صغير ومحدد برسالة واضحة.
 4. **شروط القبول:**
    - `tests/e2e.sh` يمرّ كاملًا (مع `APP_DEBUG=true` ومع `false`)، وفحص جديد لكل ميزة/إصلاح.
    - `php -l` نظيف، `declare(strict_types=1)`، PSR-12.
-   - إن غيّرت `resources/` فنفّذ `npm run build` وارفع الملفات المبنية.
+   - `npm run check && npm test && npm run build` و`composer test` (ملفات البناء لا تُرفع).
    - تغيير القاعدة = هجرة جديدة في آخر `Migrator::MIGRATIONS` (لا تعدّل القديمة).
    - لا تضف تبعيات ثقيلة دون نقاش؛ البساطة هدف.
 5. الأمان: لا تفتح Issue علنيًا لثغرة؛ راسل المسؤول مباشرة.

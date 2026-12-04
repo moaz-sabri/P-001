@@ -1,23 +1,19 @@
 <?php
+// Managed by Foundation (kit/full-stack/app/Core) — do not edit in the project.
 declare(strict_types=1);
 
 namespace App\Core;
 
 /**
  * Cache with namespace versioning: flush() bumps the version, so every key is invalidated at once.
- * Uses Redis when REDIS_HOST is set (phpredis), otherwise a file cache in storage/cache.
+ * Redis when REDIS_HOST is set (phpredis), otherwise files in storage/cache. Values are JSON, so
+ * cache only arrays/scalars (call ->toArray() on models first).
  */
 final class Cache
 {
     private static ?\Redis $redis = null;
     private static bool $tried = false;
     private static ?string $ver = null;
-    private const ALLOWED_CLASSES = [
-        \App\Models\Section::class,
-        \App\Models\Item::class,
-        \App\Models\Category::class,
-        \App\Models\Inquiry::class,
-    ];
 
     public static function redis(): ?\Redis
     {
@@ -35,10 +31,10 @@ final class Cache
             if ($pw = (string) env('REDIS_PASSWORD', '')) {
                 $r->auth($pw);
             }
-            $r->setOption(\Redis::OPT_PREFIX, (string) env('REDIS_PREFIX', 'site:'));
+            $r->setOption(\Redis::OPT_PREFIX, (string) env('REDIS_PREFIX', 'app:'));
             self::$redis = $r;
         } catch (\Throwable $e) {
-            Logger::error('Redis unavailable, using file cache: ' . $e->getMessage());
+            Logger::warning('Redis unavailable, using file cache: ' . $e->getMessage());
         }
         return self::$redis;
     }
@@ -46,18 +42,28 @@ final class Cache
     public static function remember(string $key, int $ttl, callable $fn): mixed
     {
         $k = 'c:' . self::version() . ':' . $key;
-        $hit = self::get($k);
+        $hit = self::read($k);
         if ($hit !== null) {
             return $hit['v'];
         }
-        $value = $fn();
-        self::put($k, ['v' => $value], $ttl);
+        // JSON round trip: a hit and a miss return the same shape (models become arrays).
+        $value = json_decode((string) json_encode($fn(), JSON_UNESCAPED_UNICODE), true);
+        self::write($k, ['v' => $value], $ttl);
         return $value;
+    }
+
+    public static function forget(string $key): void
+    {
+        $k = 'c:' . self::version() . ':' . $key;
+        if ($r = self::redis()) {
+            $r->del($k);
+            return;
+        }
+        @unlink(self::dir() . '/' . md5($k));
     }
 
     public static function flush(): void
     {
-        self::$ver = null;
         $v = (string) time() . bin2hex(random_bytes(2));
         if ($r = self::redis()) {
             $r->set('ver', $v);
@@ -67,23 +73,38 @@ final class Cache
         self::$ver = $v;
     }
 
-    /** Fixed-window counter (Redis only). Returns the new count, or null when Redis is off. */
-    public static function hit(string $key, int $windowSeconds): ?int
+    /** Fixed-window counter for rate limits. Redis when available, files otherwise. */
+    public static function hit(string $key, int $windowSeconds): int
     {
-        $r = self::redis();
-        if (!$r) {
-            return null;
+        if ($r = self::redis()) {
+            $n = (int) $r->incr('hit:' . $key);
+            if ($n === 1) {
+                $r->expire('hit:' . $key, $windowSeconds);
+            }
+            return $n;
         }
-        $n = (int) $r->incr('hit:' . $key);
-        if ($n === 1) {
-            $r->expire('hit:' . $key, $windowSeconds);
-        }
+        $k = 'hit:' . $key;
+        $cur = self::read($k);
+        $n = (int) ($cur['v'] ?? 0) + 1;
+        self::write($k, ['v' => $n], $cur === null ? $windowSeconds : max(1, (int) ($cur['exp'] ?? time() + $windowSeconds) - time()));
         return $n;
     }
 
     public static function count(string $key): int
     {
-        return (int) (self::redis()?->get('hit:' . $key) ?: 0);
+        if ($r = self::redis()) {
+            return (int) ($r->get('hit:' . $key) ?: 0);
+        }
+        return (int) (self::read('hit:' . $key)['v'] ?? 0);
+    }
+
+    public static function clearHits(string $key): void
+    {
+        if ($r = self::redis()) {
+            $r->del('hit:' . $key);
+            return;
+        }
+        @unlink(self::dir() . '/' . md5('hit:' . $key));
     }
 
     private static function version(): string
@@ -95,35 +116,34 @@ final class Cache
         return self::$ver = ($v ?: '0');
     }
 
-    private static function get(string $k): ?array
+    private static function read(string $k): ?array
     {
         if ($r = self::redis()) {
             $raw = $r->get($k);
-            if ($raw === false) {
-                return null;
-            }
-            $data = unserialize($raw, ['allowed_classes' => self::ALLOWED_CLASSES]);
+            $data = $raw === false ? null : json_decode((string) $raw, true);
             return is_array($data) ? $data : null;
         }
         $f = self::dir() . '/' . md5($k);
-        if (is_file($f)) {
-            [$exp, $raw] = explode("\n", (string) file_get_contents($f), 2) + [1 => ''];
-            if ((int) $exp > time()) {
-                $data = unserialize($raw, ['allowed_classes' => self::ALLOWED_CLASSES]);
-                return is_array($data) ? $data : null;
-            }
-            @unlink($f);
+        if (!is_file($f)) {
+            return null;
         }
+        $data = json_decode((string) file_get_contents($f), true);
+        if (is_array($data) && (int) ($data['exp'] ?? 0) > time()) {
+            return $data;
+        }
+        @unlink($f);
         return null;
     }
 
-    private static function put(string $k, array $v, int $ttl): void
+    private static function write(string $k, array $v, int $ttl): void
     {
+        $v['exp'] = time() + $ttl;
+        $json = (string) json_encode($v, JSON_UNESCAPED_UNICODE);
         if ($r = self::redis()) {
-            $r->setEx($k, $ttl, serialize($v));
+            $r->setEx($k, $ttl, $json);
             return;
         }
-        @file_put_contents(self::dir() . '/' . md5($k), (time() + $ttl) . "\n" . serialize($v), LOCK_EX);
+        @file_put_contents(self::dir() . '/' . md5($k), $json, LOCK_EX);
     }
 
     private static function dir(): string

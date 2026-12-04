@@ -9,7 +9,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
   <title>{% block title %}{{ title ?? 'الإدارة' }}{% endblock %} | {{ s.name }}</title>
-  <link rel="stylesheet" href="{{ asset('css/admin.rtl.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/admin.rtl.css') }}">
   <style>:root{--bs-primary:{{ s.primary }};--bs-primary-rgb:{{ hex_rgb(s.primary) }};--bs-link-color:{{ s.primary }};--accent:{{ s.accent }}}</style>
 </head>
 <body class="admin">
@@ -47,6 +47,6 @@
     {% block content %}{% endblock %}
   </main>
 </div>
-<script src="{{ asset('js/app.js') }}" defer></script>
+<script type="module" src="{{ asset('assets/app.js') }}"></script>
 </body>
 </html>

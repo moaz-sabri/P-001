@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Lang;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
@@ -24,7 +25,7 @@ abstract class BaseController
 
     protected function back(string $to, string $msg, string $kind = 'success'): Response
     {
-        Session::flash($msg, $kind);
+        Session::flash(Lang::t($msg), $kind);   // upload errors arrive as translation keys (upload.*)
         return Response::redirect($to);
     }
 }

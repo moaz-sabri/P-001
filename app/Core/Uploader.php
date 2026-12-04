@@ -1,31 +1,36 @@
 <?php
+// Managed by Foundation (kit/full-stack/app/Core) — do not edit in the project.
 declare(strict_types=1);
 
 namespace App\Core;
 
-/** Validates by real MIME, re-encodes with GD (strips payloads/EXIF), resizes, stores in public/uploads. */
+/**
+ * Image uploads: validates the real MIME type, re-encodes with GD (strips payloads and EXIF),
+ * resizes and stores WebP files in public/uploads. Errors are UploadException with a
+ * translation key (upload.*) as message — translate with Lang::t($e->getMessage()).
+ */
 final class Uploader
 {
     private const TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
-    public static function image(array $file, int $maxWidth = 1600): ?string
+    public static function image(array $file, int $maxWidth = 1600, int $maxBytes = 6 * 1024 * 1024): ?string
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return null;
         }
-        if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 6 * 1024 * 1024) {
-            throw new \RuntimeException('تعذّر رفع الصورة (الحد الأقصى 6MB).');
+        if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > $maxBytes) {
+            throw new UploadException('upload.too_large');
         }
         if (!is_uploaded_file($file['tmp_name'])) {
-            throw new \RuntimeException('ملف غير صالح.');
+            throw new UploadException('upload.invalid');
         }
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         if (!isset(self::TYPES[$mime])) {
-            throw new \RuntimeException('صيغة الصورة غير مدعومة (JPG, PNG, WebP).');
+            throw new UploadException('upload.unsupported');
         }
         $dim = @getimagesize($file['tmp_name']);
         if (!$dim || $dim[0] > 8000 || $dim[1] > 8000 || $dim[0] * $dim[1] > 40_000_000) {
-            throw new \RuntimeException('أبعاد الصورة كبيرة جدًا (الحد 8000px).');
+            throw new UploadException('upload.dimensions');
         }
         $src = match ($mime) {
             'image/jpeg' => @imagecreatefromjpeg($file['tmp_name']),
@@ -33,7 +38,7 @@ final class Uploader
             default => @imagecreatefromwebp($file['tmp_name']),
         };
         if (!$src) {
-            throw new \RuntimeException('ملف الصورة تالف.');
+            throw new UploadException('upload.corrupt');
         }
         if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
             $angle = [3 => 180, 6 => -90, 8 => 90][(int) (@exif_read_data($file['tmp_name'])['Orientation'] ?? 1)] ?? 0;
@@ -53,7 +58,7 @@ final class Uploader
         imagesavealpha($src, true);
         if (!imagewebp($src, "$dir/$name", 82)) {
             Logger::error("Upload: cannot write $dir/$name");
-            throw new \RuntimeException('تعذّر حفظ الصورة (صلاحيات مجلد uploads).');
+            throw new UploadException('upload.write');
         }
         return 'uploads/' . $name;
     }

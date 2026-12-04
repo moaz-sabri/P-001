@@ -1,10 +1,20 @@
-.env
-/vendor/
-/storage/cache/*
-!/storage/cache/.gitkeep
-/storage/db/*.sqlite
-/storage/logs/*.log
-/public/uploads/*
-!/public/uploads/.gitkeep
+# Managed by Foundation — extra entries go in foundation.json "gitignore".
 node_modules/
-/dist/
+dist/
+.env
+_to_delete/
+.env.local
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+Claude outputs/
+vendor/
+public/assets/
+public/sw.js
+public/manifest.webmanifest
+public/uploads/*
+!public/uploads/.gitkeep
+storage/*/*
+!storage/*/.gitkeep

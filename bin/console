@@ -1,56 +1,8 @@
 #!/usr/bin/env php
 <?php
+// Managed by Foundation (kit/full-stack/bin/console) — do not edit in the project.
+// Project commands live in app/Config/commands.php.
 declare(strict_types=1);
 
-// Usage:
-//   php bin/console migrate
-//   php bin/console install --type=shop --name="My Shop" --user=admin --pass=secret123
-//   php bin/console types
-//   php bin/console build [--out=dist/site.zip]   (deployable zip for a plain PHP server, no Docker)
-//   php bin/console seed-demo   (fictional shop with products, images, specs: for SEO / rich-result testing)
-require __DIR__ . '/../app/autoload.php';
-require __DIR__ . '/../app/helpers.php';
-App\Core\Env::load(base_path('.env'));
-
-$cmd = $argv[1] ?? 'help';
-$opts = [];
-foreach (array_slice($argv, 2) as $a) {
-    if (preg_match('/^--([\w-]+)=(.*)$/', $a, $m)) {
-        $opts[$m[1]] = $m[2];
-    }
-}
-
-switch ($cmd) {
-    case 'migrate':
-        App\Core\Migrator::run();
-        echo "Schema ready.\n";
-        break;
-    case 'types':
-        foreach (require base_path('config/site_types.php') as $k => $t) {
-            echo str_pad($k, 12) . $t['label'] . "\n";
-        }
-        break;
-    case 'install':
-        (new App\Services\InstallService())->ensureSchema();
-        (new App\Services\InstallService())->install($opts['type'] ?? 'business', $opts['name'] ?? '', $opts['user'] ?? 'admin', $opts['pass'] ?? '');
-        echo "Installed. Open /admin/login\n";
-        break;
-    case 'build':
-        try {
-            $r = (new App\Services\BuildService())->run($opts['out'] ?? null);
-        } catch (RuntimeException $e) {
-            fwrite(STDERR, 'خطأ: ' . $e->getMessage() . "\n");
-            exit(1);
-        }
-        foreach ($r['warnings'] as $w) {
-            echo "تنبيه: $w\n";
-        }
-        printf("تم: %s\n%d ملف، %.1f MB\nاقرأ DEPLOY.txt داخل الزيب لخطوات الرفع.\n", $r['path'], $r['files'], $r['bytes'] / 1048576);
-        break;
-    case 'seed-demo':
-        (new App\Services\DemoSeeder())->run($opts['user'] ?? 'admin', $opts['pass'] ?? 'demo12345');
-        echo "Demo ready. Admin: admin / demo12345\n";
-        break;
-    default:
-        echo "Commands: migrate | types | build | seed-demo | install --type= --name= --user= --pass=\n";
-}
+require __DIR__ . '/../app/bootstrap.php';
+exit(App\Core\Console::run($argv));

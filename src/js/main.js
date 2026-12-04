@@ -1,54 +1,36 @@
 import 'bootstrap/js/dist/collapse';
+import { registerPwa } from './foundation/pwa.js';
+import { createTheme } from './foundation/theme.js';
 
 const root = document.documentElement;
 root.classList.add('js');
-const KEY = 'site-theme';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const admin = document.body.classList.contains('admin');
 
-// ---------- PWA (public site only — admin is not installable)
-if (!admin && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').then((reg) => {
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w?.addEventListener('statechange', () => {
-        if (w.state === 'activated' && navigator.serviceWorker.controller) {
-          document.getElementById('pwa-update-banner')?.removeAttribute('hidden');
-        }
-      });
-    });
-  }).catch(() => { /* offline support unavailable */ });
-
-  let deferredPrompt = null;
-  addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    document.getElementById('pwa-install-btn')?.removeAttribute('hidden');
+// ---------- PWA (public site only — admin is not installable). Foundation module.
+if (!admin) {
+  const pwa = registerPwa({
+    url: '/sw.js',
+    scope: '/',
+    onUpdate: (update) => {
+      document.getElementById('pwa-update-banner')?.removeAttribute('hidden');
+      document.getElementById('pwa-reload-btn')?.addEventListener('click', update, { once: true });
+    },
   });
-  document.getElementById('pwa-install-btn')?.addEventListener('click', async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    document.getElementById('pwa-install-btn')?.setAttribute('hidden', '');
-  });
-  addEventListener('appinstalled', () => document.getElementById('pwa-install-btn')?.setAttribute('hidden', ''));
-  document.getElementById('pwa-reload-btn')?.addEventListener('click', () => location.reload());
+  const installBtn = document.getElementById('pwa-install-btn');
+  pwa.onInstallable((can) => installBtn?.toggleAttribute('hidden', !can));
+  installBtn?.addEventListener('click', () => pwa.install());
 }
 
-// ---------- Theme
-let saved = null;
-try { saved = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
-if (saved) {
-  root.setAttribute('data-bs-theme', saved);
-} else if (root.dataset.themeMode === 'auto') {
-  root.setAttribute('data-bs-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-}
-document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
-  const next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
-  root.setAttribute('data-bs-theme', next);
-  try { localStorage.setItem(KEY, next); } catch (e) { /* ignore */ }
-});
+// ---------- Theme (Foundation module). The site default comes from <html data-theme-mode>.
+// The choice used to be stored as "site-theme"; it is read once so visitors keep it.
+try {
+  const legacy = localStorage.getItem('site-theme');
+  if (legacy && !localStorage.getItem('p001.theme')) localStorage.setItem('p001.theme', legacy);
+} catch { /* storage blocked */ }
+const theme = createTheme({ storageKey: 'p001.theme', initial: root.dataset.themeMode || 'auto' });
+theme.apply();
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => theme.toggle());
 
 // ---------- Confirm + loading state on forms
 document.querySelectorAll('form[data-confirm]').forEach((f) =>

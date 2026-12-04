@@ -1,21 +1,33 @@
+# Managed by Foundation (kit/full-stack/.github/workflows/ci.yml) — do not edit in the project.
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
 jobs:
-  test:
+  web:
     runs-on: ubuntu-latest
-    strategy: { matrix: { php: ['8.2', '8.3'] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: docker compose config --quiet
+
+  php:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        with: { php-version: '${{ matrix.php }}', extensions: gd, pdo_sqlite, mbstring, redis }
-      - run: composer install --no-interaction --prefer-dist
-      - run: find app public bin -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Build assets
-        uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm ci && npm run build && git diff --exit-code public/css public/js
-      - name: E2E (fresh SQLite install)
-        run: |
-          printf 'APP_DEBUG=true\nDB_DRIVER=sqlite\nDB_PATH=storage/db/ci.sqlite\n' > .env
-          php -S 127.0.0.1:8080 -t public public/index.php & sleep 2
-          tests/e2e.sh http://127.0.0.1:8080
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql, pdo_sqlite, mbstring, gd
+      - run: composer install --no-interaction --no-progress
+      - run: find app public database tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: composer test

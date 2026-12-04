@@ -1,0 +1,32 @@
+{
+  "standard": "2.0.0",
+  "id": "001",
+  "name": "site-template",
+  "title": "Site Template",
+  "type": "full-stack",
+  "languages": [
+    "ar",
+    "en"
+  ],
+  "docker": {
+    "redis": true
+  },
+  "build": {
+    "root": "public",
+    "js": {
+      "src/js/main.js": "app.js"
+    },
+    "css": {
+      "src/sass/app.scss": "app.css",
+      "src/sass/admin.scss": "admin.css"
+    },
+    "pages": [
+      "/"
+    ],
+    "swBypass": [
+      "/api/",
+      "/admin",
+      "/inquire"
+    ]
+  }
+}

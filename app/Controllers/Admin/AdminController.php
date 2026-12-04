@@ -138,7 +138,7 @@ final class AdminController extends BaseController
         if (!$sec) {
             return Response::redirect('/admin/sections');
         }
-        return $this->page('admin/section_edit', ['title' => 'تعديل: ' . $sec['title'], 'sec' => $sec, 'def' => $svc->schema()[$sec['type']], 'svc' => $svc]);
+        return $this->page('admin/section-edit', ['title' => 'تعديل: ' . $sec['title'], 'sec' => $sec, 'def' => $svc->schema()[$sec['type']], 'svc' => $svc]);
     }
 
     public function sectionSave(Request $r, string $id): Response
@@ -172,7 +172,7 @@ final class AdminController extends BaseController
     public function itemForm(Request $r, string $id = ''): Response
     {
         $item = $id !== '' && $id !== 'new' ? (new ItemRepository())->find((int) $id) : null;
-        return $this->page('admin/item_form', ['title' => $item ? 'تعديل' : 'إضافة', 'item' => $item, 'categories' => (new CategoryRepository())->all()]);
+        return $this->page('admin/item-form', ['title' => $item ? 'تعديل' : 'إضافة', 'item' => $item, 'categories' => (new CategoryRepository())->all()]);
     }
 
     public function itemSave(Request $r): Response

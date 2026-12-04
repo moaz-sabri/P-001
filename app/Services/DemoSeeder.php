@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Repositories\InquiryRepository;
 use App\Core\Cache;
-use App\Core\Database as DB;
 use App\Repositories\CategoryRepository;
 use App\Repositories\ItemRepository;
 use App\Repositories\SectionRepository;
@@ -26,13 +26,11 @@ final class DemoSeeder
             $auth->createAdmin($user, $pass);
         }
         $this->settings();
-        DB::run('DELETE FROM items');
-        DB::run('DELETE FROM categories');
-        DB::run('DELETE FROM sections');
-        DB::run('DELETE FROM inquiries');
-        foreach (['items', 'categories', 'sections', 'inquiries'] as $t) {   // ids restart at 1 so URLs are predictable
-            DB::isSqlite() ? DB::run("DELETE FROM sqlite_sequence WHERE name = '$t'") : DB::run("ALTER TABLE $t AUTO_INCREMENT = 1");
-        }
+        // ids restart at 1 so URLs are predictable
+        (new InquiryRepository())->clear();
+        (new ItemRepository())->clear();
+        (new CategoryRepository())->clear();
+        (new SectionRepository())->clear();
         $imgs = $this->copyImages();
         $cats = $this->categories();
         $this->items($cats, $imgs);
@@ -67,7 +65,7 @@ final class DemoSeeder
             mkdir($dir, 0755, true);
         }
         $out = [];
-        foreach (glob(base_path('resources/demo/*.webp')) ?: [] as $f) {
+        foreach (glob(base_path('database/seeds/demo/*.webp')) ?: [] as $f) {
             $key = basename($f, '.webp');
             copy($f, "$dir/demo-$key.webp");
             $out[$key] = "uploads/demo-$key.webp";
@@ -81,8 +79,7 @@ final class DemoSeeder
         $repo = new CategoryRepository();
         $ids = [];
         foreach (['living' => 'غرف المعيشة', 'dining' => 'غرف الطعام', 'office' => 'المكاتب', 'decor' => 'الإضاءة والتخزين'] as $k => $name) {
-            $repo->create($name);
-            $ids[$k] = (int) DB::pdo()->lastInsertId();
+            $ids[$k] = $repo->create($name);
         }
         return $ids;
     }

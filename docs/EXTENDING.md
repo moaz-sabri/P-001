@@ -97,15 +97,13 @@
 
 ## 5. حقل جديد في العناصر (مع هجرة)
 مثال: `sku`.
-1. **الهجرة** — `app/Core/Migrator.php`، أضف في **نهاية** `MIGRATIONS` (لا تعدّل ما سبق):
-   ```php
-   private const MIGRATIONS = [
-       ['ALTER TABLE items ADD COLUMN sku VARCHAR(60) NULL'],
-   ];
+1. **الهجرة** — ملف جديد `database/migrations/0002_items_sku.sql` (لا تعدّل ملفاً سبق تطبيقه):
+   ```sql
+   ALTER TABLE items ADD COLUMN sku VARCHAR(60) NULL;
    ```
-   تُطبَّق تلقائيًا عند أول طلب على كل تثبيت، مرة واحدة، وتُسجَّل في `settings._schema`. استعمل `{INT}` و`{TXT}` لأنواع متوافقة بين MySQL وSQLite. للتثبيتات الجديدة تُطبَّق فوق الجداول الأساسية بنفس الترتيب.
+   تُطبَّق تلقائيًا عند أول طلب (أو `php bin/console migrate`) مرة واحدة، وتُسجَّل في جدول `migrations`. استعمل `{INT}` و`{TEXT}` و`{ID}` لأنواع متوافقة بين MySQL وSQLite.
 2. `ItemService::save()` — أضف `'sku' => $r->str('sku', 60),` إلى مصفوفة `$data` (المستودع يحفظ أي مفتاح تمرّره).
-3. `templates/admin/item_form.twig` — حقل `name="sku"` بقيمة `item.sku ?? ''`.
+3. `templates/admin/item-form.twig` — حقل `name="sku"` بقيمة `item.sku ?? ''`.
 4. `templates/pages/item.twig` — اعرضه.
 تلميح: لا حاجة لتعديل `ItemRepository` لأن `save()` عام؛ أضف عمودًا إلى `list()` فقط إن احتجت البحث به.
 
@@ -165,9 +163,9 @@ $ctx = stream_context_create(['http' => ['method' => 'POST', 'timeout' => 3, 'he
 
 ## 10. التصميم واللغة
 - **الألوان والحواف والوضع:** من لوحة الإعدادات (لا كود).
-- **تصميم أعمق:** `resources/sass/_theme.scss` (متغيرات وأزرار) و`_site.scss` (مكوّنات)، ثم `npm run build` وارفع الناتج. لتغيير متغيرات Bootstrap نفسها عرّفها قبل `@import "bootstrap"` في `app.scss`.
+- **تصميم أعمق:** `src/sass/_theme.scss` (متغيرات وأزرار) و`_site.scss` (مكوّنات)، ثم `npm run build` وارفع الناتج. لتغيير متغيرات Bootstrap نفسها عرّفها قبل `@import "bootstrap"` في `app.scss`.
 - **قالب قسم بديل:** عدّل `templates/sections/<type>.twig` مباشرة؛ أو أنشئ نوعًا جديدًا (وصفة 2) بدل كسر القديم.
-- **لغة جديدة:** انسخ `languages/en.json` إلى `languages/{code}.json` وترجم القيم (`_meta.name`, `_meta.dir`) — لا تعديل كود. `Lang::available()` يكتشف الملف تلقائياً ويظهر في `/admin/settings`. نصوص الواجهة تمرّ عبر `{{ t('key') }}` في Twig؛ `SettingsService` لم يعد يحصر `lang` في قائمة ثابتة، بل يتحقق مقابل `Lang::available()`.
+- **لغة جديدة:** انسخ `src/i18n/en.json` إلى `src/i18n/{code}.json` وترجم القيم، وأضف الرمز إلى `languages` في `foundation.json` (`npm run check` يتحقق من اكتمال المفاتيح).
 
 ## 11. سير العمل مع عدة عملاء
 القالب نسخة مستقلة لكل عميل:

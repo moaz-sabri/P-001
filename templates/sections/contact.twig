@@ -10,5 +10,5 @@
       {% if s.map_url %}<li class="surface"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></span><div><small>{{ t('contact.map') }}</small><a target="_blank" rel="noopener" href="{{ s.map_url }}">{{ t('contact.map_link') }}</a></div></li>{% endif %}
     </ul>
   </div>
-  {% if (d.show_form ?? '1') == '1' %}<div class="form-card surface surface-lg">{% include 'partials/inquiry_form.twig' with {item: null} %}</div>{% endif %}
+  {% if (d.show_form ?? '1') == '1' %}<div class="form-card surface surface-lg">{% include 'partials/inquiry-form.twig' with {item: null} %}</div>{% endif %}
 </div></div></section>

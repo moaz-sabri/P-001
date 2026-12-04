@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-bs-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-  <title>{{ title ?? 'الإدارة' }} | {{ s.name }}</title><link rel="stylesheet" href="{{ asset('css/admin.rtl.css') }}">
+  <title>{{ title ?? 'الإدارة' }} | {{ s.name }}</title><link rel="stylesheet" href="{{ asset('assets/admin.rtl.css') }}">
   <style>:root{--bs-primary:{{ s.primary }};--bs-primary-rgb:{{ hex_rgb(s.primary) }};--accent:{{ s.accent }}}</style>
 </head>
 <body class="admin-auth">
@@ -13,5 +13,5 @@
   {% if flash %}<div class="alert alert-{{ flash.type }}">{{ flash.msg }}</div>{% endif %}
   {% block content %}{% endblock %}
 </div>
-<script src="{{ asset('js/app.js') }}" defer></script>
+<script type="module" src="{{ asset('assets/app.js') }}"></script>
 </body></html>

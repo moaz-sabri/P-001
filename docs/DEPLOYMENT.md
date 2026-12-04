@@ -30,11 +30,13 @@ chmod -R u+rwX,g+rwX storage public/uploads        # أو chown لمستخدم �
 ## 2) Docker (للتطوير)
 ```bash
 cp .env.example .env
-docker compose up -d --build        # http://localhost:8080
-docker compose logs -f app
-docker compose run --rm node        # إعادة بناء الأصول
+docker compose up -d                # http://127.0.0.1:8001 · phpMyAdmin http://127.0.0.1:9001
+docker compose logs -f app-001
 ```
-الخدمات: `app` (php-fpm + composer)، `web` (nginx)، `db` (MySQL 8 مع healthcheck)، `redis`، و`node` (للأدوات فقط). البيانات في volume باسم `dbdata`؛ `docker compose down -v` يحذفها.
+الخدمات (Foundation): `app-001` (php-fpm + composer + migrate)، `web-001` (nginx)، `mysql-001` (MySQL 8 مع healthcheck)، `phpmyadmin-001`، `redis-001`، و`node-001` (بناء ومراقبة الأصول). البيانات في volume باسم `p001-mysql-data`؛ `docker compose down -v` يحذفها.
+
+### الترقية من نسخة ما قبل Foundation v2
+الهجرات صارت تُسجَّل في جدول `migrations`. أول طلب على قاعدة قديمة يقرأ `settings._schema` ويعلّم الملفات المطبّقة سابقاً تلقائياً، فلا يُعاد تنفيذ أي `ALTER TABLE`. غيّر `DB_PASS` إلى `DB_PASSWORD` في `.env`.
 
 ## 3) HTTPS والبروكسي
 - فعّل HTTPS دائمًا (الكوكي يصبح `Secure` تلقائيًا إذا رأى PHP أن الطلب HTTPS). خلف بروكسي/Cloudflare مرّر `fastcgi_param HTTPS on;` عندما يكون `X-Forwarded-Proto: https`.

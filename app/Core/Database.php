@@ -1,31 +1,68 @@
 <?php
+// Managed by Foundation (kit/full-stack/app/Core) — do not edit in the project.
 declare(strict_types=1);
 
 namespace App\Core;
 
+use Illuminate\Container\Container;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Events\Dispatcher;
 use PDO;
 
-/** One PDO connection; MySQL 8 (default) or SQLite (dev / tiny hosts) via DB_DRIVER. */
+/**
+ * Eloquent (illuminate/database) without Laravel.
+ * MySQL 8 by default; DB_DRIVER=sqlite for local tests or tiny hosts.
+ *
+ *   Database::boot();                         // once, in app/bootstrap.php
+ *   Database::table('items')->where(...)      // query builder (Repositories only)
+ *   Item::query()->find($id)                  // Eloquent models (Repositories only)
+ */
 final class Database
 {
-    private static ?PDO $pdo = null;
+    private static ?Capsule $capsule = null;
 
-    public static function pdo(): PDO
+    public static function boot(): void
     {
-        if (self::$pdo) {
-            return self::$pdo;
+        if (self::$capsule) {
+            return;
         }
-        $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-        if (env('DB_DRIVER', 'mysql') === 'sqlite') {
+        $capsule = new Capsule();
+        $capsule->addConnection(self::config());
+        if (class_exists(Dispatcher::class)) {
+            $capsule->setEventDispatcher(new Dispatcher(new Container()));
+        }
+        $capsule->setAsGlobal();
+        $capsule->bootEloquent();
+        self::$capsule = $capsule;
+        if (self::isSqlite()) {
+            self::pdo()->exec('PRAGMA foreign_keys = ON');
+        }
+    }
+
+    /** @return array<string,mixed> */
+    public static function config(): array
+    {
+        if (self::isSqlite()) {
             $path = base_path((string) env('DB_PATH', 'storage/db/app.sqlite'));
-            self::$pdo = new PDO('sqlite:' . $path, null, null, $opts);
-            self::$pdo->exec('PRAGMA foreign_keys = ON');
-        } else {
-            $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
-                env('DB_HOST', 'mysql-001'), env('DB_PORT', '3306'), env('DB_NAME', 'site'));
-            self::$pdo = new PDO($dsn, (string) env('DB_USER', 'site'), (string) env('DB_PASS', ''), $opts);
+            if ($path !== base_path(':memory:') && !is_dir(dirname($path))) {
+                @mkdir(dirname($path), 0750, true);
+            }
+            return ['driver' => 'sqlite', 'database' => str_ends_with($path, ':memory:') ? ':memory:' : $path, 'prefix' => '', 'foreign_key_constraints' => true];
         }
-        return self::$pdo;
+        return [
+            'driver' => 'mysql',
+            'host' => (string) env('DB_HOST', '127.0.0.1'),
+            'port' => (string) env('DB_PORT', '3306'),
+            'database' => (string) env('DB_NAME', 'app'),
+            'username' => (string) env('DB_USER', 'app'),
+            'password' => (string) env('DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'options' => [PDO::ATTR_EMULATE_PREPARES => false],
+        ];
     }
 
     public static function isSqlite(): bool
@@ -33,39 +70,37 @@ final class Database
         return env('DB_DRIVER', 'mysql') === 'sqlite';
     }
 
-    /** @return array<int,array<string,mixed>> */
-    public static function all(string $sql, array $params = []): array
+    public static function connection(): Connection
     {
-        $st = self::pdo()->prepare($sql);
-        $st->execute($params);
-        return $st->fetchAll();
+        self::boot();
+        return Capsule::connection();
     }
 
-    public static function one(string $sql, array $params = []): ?array
+    public static function table(string $table): Builder
     {
-        $st = self::pdo()->prepare($sql);
-        $st->execute($params);
-        $r = $st->fetch();
-        return $r === false ? null : $r;
+        return self::connection()->table($table);
     }
 
-    public static function run(string $sql, array $params = []): int
+    public static function pdo(): PDO
     {
-        $st = self::pdo()->prepare($sql);
-        $st->execute($params);
-        return $st->rowCount();
+        return self::connection()->getPdo();
     }
 
-    public static function insert(string $table, array $data): int
+    /** Runs $fn inside a transaction; rolls back on any exception. */
+    public static function transaction(callable $fn): mixed
     {
-        $cols = array_keys($data);
-        self::run(sprintf('INSERT INTO %s (%s) VALUES (%s)', $table, implode(',', $cols), implode(',', array_fill(0, count($cols), '?'))), array_values($data));
-        return (int) self::pdo()->lastInsertId();
+        return self::connection()->transaction($fn);
     }
 
-    public static function update(string $table, int $id, array $data): void
+    /** Raw SELECT → list of associative arrays (for reports the builder cannot express). */
+    public static function select(string $sql, array $bindings = []): array
     {
-        $set = implode(',', array_map(fn ($c) => "$c = ?", array_keys($data)));
-        self::run("UPDATE $table SET $set WHERE id = ?", [...array_values($data), $id]);
+        return array_map(static fn ($row): array => (array) $row, self::connection()->select($sql, $bindings));
+    }
+
+    /** Only for tests: forget the connection so the next boot() opens a fresh one. */
+    public static function reset(): void
+    {
+        self::$capsule = null;
     }
 }

@@ -5,20 +5,20 @@
 ## 1. الفلسفة
 - **قالب لا منصة:** نسخة مستقلة لكل عميل، بلا تعدد مستأجرين وبلا حسابات زبائن. حساب واحد: المدير.
 - **التخصيص ببيانات لا بكود:** نوع الموقع والأقسام والمظهر تُدار من اللوحة؛ المطوّر يوسّع عبر ملفات `app/Config/` وقوالب Twig.
-- **أقل تعقيد ممكن:** تبعية PHP واحدة (Twig)، بلا إطار كامل. كل طبقة صغيرة وقابلة للقراءة في جلسة واحدة.
+- **أقل تعقيد ممكن:** تبعيتا PHP فقط (Twig و Eloquent)، بلا إطار كامل — Foundation Standard v2. كل طبقة صغيرة وقابلة للقراءة في جلسة واحدة.
 - **الأمان افتراضي:** CSRF، استعلامات مُجهَّزة، تهريب تلقائي، فحص رفع الصور، حدود معدّل.
 
 ## 2. التشغيل المحلي
 ```bash
 cp .env.example .env
-docker compose up -d --build          # php-fpm + nginx(:8080) + MySQL 8 + Redis
-docker compose run --rm node          # (اختياري) إعادة بناء CSS/JS
+docker compose up -d                  # app-001 + web-001(:8001) + mysql-001 + phpmyadmin-001(:9001) + redis-001 + node-001
+# أو محلياً للأصول: npm install && npm run dev
 ```
 بدون Docker (أسرع للتجارب):
 ```bash
 composer install
 printf 'APP_DEBUG=true\nDB_DRIVER=sqlite\nDB_PATH=storage/db/dev.sqlite\n' > .env
-php -S 127.0.0.1:8080 -t public public/index.php
+php -S 127.0.0.1:8001 -t public public/index.php
 ```
 أول زيارة تفتح شاشة الإعداد (نوع الموقع + حساب المدير). من الطرفية: `php bin/console install --type=shop --name="…" --user=admin --pass=…`.
 
@@ -26,24 +26,25 @@ php -S 127.0.0.1:8080 -t public public/index.php
 
 ## 3. بنية المجلدات
 ```
-public/            جذر الويب: index.php (المتحكم الأمامي) + css/ js/ (مبنية) + uploads/
+public/            جذر الويب: index.php (مُدار) + assets/ (ناتج البناء) + fonts/ + uploads/
 app/
-  autoload.php     PSR-4 لـ App\ (يستعمل autoload الخاص بـ Composer إن وُجد)
-  helpers.php      e() env() url() asset() money() base_path()
-  Core/            البنية التحتية: Router, Request, Response, View(Twig), Database,
-                   Migrator, Cache(Redis/ملف), Session, Uploader, Logger, Env
+  bootstrap.php    البيئة + Eloquent + دوال Twig الخاصة بالمشروع (money, json_ld, icon, ago …)
+  routes.php       كل المسارات (Router من Foundation)
+  helpers.php      money()   — والمشتركة في app/Core/helpers.php: e() env() url() asset() t() base_path()
+  Core/            مُدار من Foundation: App, Router, Request, Response, View(Twig), Database(Eloquent),
+                   Migrator, Cache(Redis/ملف), Session, Lang, Uploader, Logger, Console
   Controllers/     HTTP فقط: SiteController (عام), Admin/AuthController, Admin/AdminController
-  Services/        منطق العمل: Settings, Section, Item, Inquiry, Auth, Install
-  Repositories/    SQL فقط (PDO): Settings, Section, Category, Item, Inquiry
-  Models/          Item, Category, Section, Inquiry (DTOs خفيفة -- ArrayAccess)
-  Middleware/      AdminOnly (جلسة + CSRF + إبطال الكاش)
-app/Config/         site-types.php · sections.php · settings.php  (قلب التخصيص)
-database/migrations/ 0000_base_schema.sql + NNNN_*.sql  (مخطط portable بين MySQL/SQLite)
-templates/         layouts/ pages/ sections/ partials/ admin/   (Twig)
-resources/         sass/ js/  → تُبنى إلى public/css و public/js
-bin/console        migrate | types | install
-tests/e2e.sh       اختبار شامل على تثبيت جديد
-docker/            nginx/default.conf, php/{Dockerfile,php.ini,entrypoint.sh}
+  Services/        منطق العمل: Settings, Section, Item, Inquiry, Auth, Install, Seo, Build, DemoSeeder
+  Repositories/    الاستعلامات فقط (Eloquent): Settings, Section, Category, Item, Inquiry
+  Models/          Item, Category, Section, Inquiry (Eloquent، بلا timestamps)
+  Middleware/      RequireSetup, AdminOnly (جلسة + CSRF + إبطال الكاش)
+  Config/          app.php (CSP) · commands.php · site-types.php · sections.php · settings.php
+database/migrations/ NNNN_*.sql  (مخطط portable بين MySQL/SQLite، تُسجَّل في جدول migrations)
+templates/         layouts/ pages/ sections/ partials/ admin/   (Twig، أسماء kebab-case)
+src/               sass/ js/ i18n/  → تُبنى إلى public/assets (scripts/build.mjs من Foundation)
+bin/console        migrate | migrate:status | migrate:baseline | install | types | build | seed-demo
+tests/             php/*Test.php (composer test) · *.test.mjs (npm test) · e2e.sh
+docker/            مُدار من Foundation: nginx/, php/, mysql/
 ```
 
 ## 4. دورة الطلب
@@ -107,11 +108,11 @@ $router->post('/admin/items', [$adm, 'itemSave'], $guard);   // $guard = [new Ad
 - التخطيطات: `layouts/site.twig` (العام)، `layouts/admin.twig`، `layouts/bare.twig` (الدخول والإعداد).
 
 ## 9. الواجهة الأمامية
-- **Sass + Bootstrap 5.3** في `resources/sass/`: `_bootstrap.scss` يستورد الأجزاء المستعملة فقط، `_theme.scss` متغيرات وأزرار، `_site.scss` مكوّنات العام، `_admin-ui.scss` للوحة.
+- **Sass + Bootstrap 5.3** في `src/sass/`: `_bootstrap.scss` يستورد الأجزاء المستعملة فقط، `_theme.scss` متغيرات وأزرار، `_site.scss` مكوّنات العام، `_admin-ui.scss` للوحة.
 - **المظهر وقت التشغيل:** `layouts/site.twig` يحقن `--bs-primary` و`--accent` و`--site-radius` من الإعدادات. استعمل هذه المتغيرات لا ألوانًا ثابتة.
 - **RTL:** يُولَّد `app.rtl.css` من `app.css` عبر rtlcss؛ يُحمَّل تلقائيًا عند `lang=ar`. استعمل خصائص منطقية (`margin-inline-start`) في SCSS الخاص بك.
-- **JS:** `resources/js/app.js` (ES6) يُجمَّع بـ esbuild إلى `public/js/app.js` ويتضمن Collapse من Bootstrap فقط. CSP يمنع السكربتات المضمّنة (`script-src 'self'`) — لا تكتب `<script>` داخل القوالب.
-- الأوامر: `npm run build` · `npm run watch`. **ملفات البناء تُرفع إلى المستودع** ليعمل الإنتاج دون Node؛ CI يتحقق أنها محدّثة (`git diff --exit-code`).
+- **JS:** `src/js/main.js` (ES6) يُجمَّع بـ esbuild إلى `public/assets/app.js` ويتضمن Collapse من Bootstrap فقط. CSP يمنع السكربتات المضمّنة (`script-src 'self'`) — لا تكتب `<script>` داخل القوالب.
+- الأوامر: `npm run build` · `npm run dev` (مراقبة). **ملفات البناء لا تُرفع إلى المستودع** (`public/assets/` في .gitignore) ليعمل الإنتاج دون Node؛ CI يتحقق أنها محدّثة (`git diff --exit-code`).
 
 ## 10. الكاش وRedis
 `app/Core/Cache.php`:
@@ -145,8 +146,8 @@ Cache::hit('login:1.2.3.4', 900);     // عدّاد نافذة ثابتة (Redis
 ## 13. الاختبار
 ```bash
 printf 'APP_DEBUG=true\nDB_DRIVER=sqlite\nDB_PATH=storage/db/test.sqlite\n' > .env   # يكتب فوق .env
-php -S 127.0.0.1:8080 -t public public/index.php &
-tests/e2e.sh http://127.0.0.1:8080
+php -S 127.0.0.1:8001 -t public public/index.php &
+tests/e2e.sh http://127.0.0.1:8001
 ```
 - يعمل على **قاعدة فارغة** (يختبر الإعداد الأول)، وينتهي بتغيير كلمة المرور؛ أعد إنشاء القاعدة (`rm storage/db/test.sqlite`) قبل كل تشغيل.
 - شغّله بـ `APP_DEBUG=true` (صارم) وبـ `false` (كاش القوالب)، ومع Redis ومن دونه.

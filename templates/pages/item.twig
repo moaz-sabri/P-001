@@ -23,7 +23,7 @@
       {% if item.link %}<a class="fw-bold" rel="noopener" target="_blank" href="{{ item.link }}">{{ t('items.external_link') }} ↗</a>{% endif %}
       <div class="form-card surface surface-lg">
         <h2 class="h4 mb-3">{{ type.inquiry == 'message' ? t('items.inquire_about') : type.cta }}</h2>
-        {% include 'partials/inquiry_form.twig' %}
+        {% include 'partials/inquiry-form.twig' %}
         <p class="muted small mt-3 mb-0">{{ t('items.no_account_note') }}</p>
       </div>
     </div>

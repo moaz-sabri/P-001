@@ -10,7 +10,7 @@ namespace App\Services;
  */
 final class BuildService
 {
-    private const DIRS = ['app', 'bin', 'config', 'public', 'templates', 'vendor', 'storage'];
+    private const DIRS = ['app', 'bin', 'database', 'public', 'templates', 'vendor', 'storage', 'src/i18n'];
     private const FILES = ['composer.json', 'composer.lock', '.env.example', 'README.md', 'LICENSE'];
     private const EMPTY_DIRS = ['storage/cache', 'storage/db', 'storage/logs', 'public/uploads'];
     private const RUNTIME = ['storage/cache/', 'storage/db/', 'storage/logs/', 'public/uploads/'];
@@ -27,7 +27,7 @@ final class BuildService
             throw new \RuntimeException('مجلد vendor غير موجود. شغّل: composer install --no-dev --optimize-autoloader');
         }
         $warnings = [];
-        foreach (['public/css/app.rtl.css', 'public/css/admin.rtl.css', 'public/js/app.js', 'public/fonts'] as $p) {
+        foreach (['public/assets/app.rtl.css', 'public/assets/admin.rtl.css', 'public/assets/app.js', 'public/fonts'] as $p) {
             if (!file_exists("$root/$p")) {
                 $warnings[] = "الملف أو المجلد $p غير موجود: شغّل npm run build أولًا.";
             }
@@ -149,7 +149,7 @@ HT;
      APP_KEY=سلسلة-عشوائية-طويلة
      APP_URL=https://دومينك            (بدون / في النهاية)
      APP_TIMEZONE=Asia/Riyadh
-     DB_HOST=localhost  DB_NAME=...  DB_USER=...  DB_PASS=...
+     DB_HOST=localhost  DB_NAME=...  DB_USER=...  DB_PASSWORD=...
      REDIS_HOST=                        (فارغ إن لم يتوفر Redis)
 4) أنشئ قاعدة بيانات فارغة بنفس الاسم، وامنح المستخدم صلاحيات كاملة عليها.
 5) اجعل هذه المجلدات قابلة للكتابة (755 أو 775): storage/cache  storage/logs  storage/db  public/uploads

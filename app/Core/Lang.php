@@ -1,38 +1,60 @@
 <?php
+// Managed by Foundation (kit/full-stack/app/Core) — do not edit in the project.
 declare(strict_types=1);
 
 namespace App\Core;
 
 /**
- * JSON-based UI translations. Add a new language by dropping
- * languages/{code}.json (same keys as ar.json) — no code changes needed.
+ * Server-side translations from the same files the frontend uses: src/i18n/<code>.json (flat keys).
+ * Add a language by adding a file with the same keys and listing it in foundation.json.
  */
 final class Lang
 {
-    private static ?array $dict = null;
+    private const META = [
+        'ar' => ['name' => 'العربية', 'dir' => 'rtl'],
+        'en' => ['name' => 'English', 'dir' => 'ltr'],
+        'de' => ['name' => 'Deutsch', 'dir' => 'ltr'],
+        'fr' => ['name' => 'Français', 'dir' => 'ltr'],
+        'tr' => ['name' => 'Türkçe', 'dir' => 'ltr'],
+    ];
+    /** @var array<string,array<string,string>> */
+    private static array $dicts = [];
     private static ?string $code = null;
-    private const FALLBACK = 'ar';
 
     public static function set(string $code): void
     {
-        self::$code = array_key_exists($code, self::available()) ? $code : self::FALLBACK;
-        self::$dict = null;
+        self::$code = array_key_exists($code, self::available()) ? $code : self::default();
+    }
+
+    public static function current(): string
+    {
+        return self::$code ?? self::default();
+    }
+
+    public static function default(): string
+    {
+        return (string) env('APP_LANG', 'ar');
+    }
+
+    /** Picks the language from a cookie / Accept-Language, falling back to APP_LANG. */
+    public static function detect(Request $r, string $cookie = 'lang'): string
+    {
+        $c = $r->cookie($cookie);
+        if ($c !== null && array_key_exists($c, self::available())) {
+            return $c;
+        }
+        foreach (explode(',', (string) $r->header('Accept-Language')) as $part) {
+            $code = strtolower(substr(trim($part), 0, 2));
+            if (array_key_exists($code, self::available())) {
+                return $code;
+            }
+        }
+        return self::default();
     }
 
     public static function t(string $key, array $params = []): string
     {
-        $dict = self::dict();
-        $value = $dict;
-        foreach (explode('.', $key) as $part) {
-            if (!is_array($value) || !array_key_exists($part, $value)) {
-                $value = null;
-                break;
-            }
-            $value = $value[$part];
-        }
-        if (!is_string($value)) {
-            return $key;
-        }
+        $value = self::dict(self::current())[$key] ?? self::dict('en')[$key] ?? $key;
         foreach ($params as $p => $v) {
             $value = str_replace('{' . $p . '}', (string) $v, $value);
         }
@@ -47,37 +69,25 @@ final class Lang
             return $list;
         }
         $list = [];
-        foreach (glob(self::path() . '/*.json') ?: [] as $file) {
-            $data = json_decode((string) file_get_contents($file), true);
-            $code = $data['_meta']['code'] ?? pathinfo($file, PATHINFO_FILENAME);
-            $list[$code] = [
-                'name' => $data['_meta']['name'] ?? $code,
-                'dir' => $data['_meta']['dir'] ?? 'ltr',
-            ];
+        foreach (glob(base_path('src/i18n') . '/*.json') ?: [] as $file) {
+            $code = pathinfo($file, PATHINFO_FILENAME);
+            $list[$code] = self::META[$code] ?? ['name' => $code, 'dir' => 'ltr'];
         }
         return $list;
     }
 
     public static function dir(): string
     {
-        return self::available()[self::$code ?? self::FALLBACK]['dir'] ?? 'ltr';
+        return self::available()[self::current()]['dir'] ?? 'ltr';
     }
 
-    private static function dict(): array
+    /** @return array<string,string> */
+    public static function dict(string $code): array
     {
-        if (self::$dict !== null) {
-            return self::$dict;
+        if (!isset(self::$dicts[$code])) {
+            $file = base_path('src/i18n/' . $code . '.json');
+            self::$dicts[$code] = is_file($file) ? (array) json_decode((string) file_get_contents($file), true) : [];
         }
-        $code = self::$code ?? self::FALLBACK;
-        $file = self::path() . '/' . $code . '.json';
-        if (!is_file($file)) {
-            $file = self::path() . '/' . self::FALLBACK . '.json';
-        }
-        return self::$dict = json_decode((string) file_get_contents($file), true) ?: [];
-    }
-
-    private static function path(): string
-    {
-        return base_path('languages');
+        return self::$dicts[$code];
     }
 }

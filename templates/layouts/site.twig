@@ -23,10 +23,10 @@
   {% if seo.image %}<meta name="twitter:image" content="{{ seo.image }}">{% endif %}
   {% if seo.graph %}<script type="application/ld+json">{{ json_ld(seo.graph) }}</script>{% endif %}
   <meta name="theme-color" content="{{ s.primary }}">
-  <link rel="stylesheet" href="{{ asset(rtl ? 'css/app.rtl.css' : 'css/app.css') }}">
+  <link rel="stylesheet" href="{{ asset(rtl ? 'assets/app.rtl.css' : 'assets/app.css') }}">
   <style>:root{--bs-primary:{{ s.primary }};--bs-primary-rgb:{{ hex_rgb(s.primary) }};--bs-link-color:{{ s.primary }};--accent:{{ s.accent }};--site-radius:{{ radius }}}</style>
   <link rel="manifest" href="{{ url('/manifest.webmanifest') }}">
-  <link rel="apple-touch-icon" href="{{ url('/assets/icons/icon-192.png') }}?c={{ s.primary|replace({'#': ''}) }}">
+  <link rel="apple-touch-icon" href="{{ url('/icons/icon-192.png') }}?c={{ s.primary|replace({'#': ''}) }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
@@ -80,6 +80,6 @@
   <span>{{ t('actions.update_available') }}</span>
   <button type="button" class="btn btn-primary btn-sm" id="pwa-reload-btn">{{ t('actions.update_now') }}</button>
 </div>
-<script src="{{ asset('js/app.js') }}" defer></script>
+<script type="module" src="{{ asset('assets/app.js') }}"></script>
 </body>
 </html>

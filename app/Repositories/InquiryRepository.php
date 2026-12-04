@@ -3,57 +3,55 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Core\Database as DB;
 use App\Models\Inquiry;
 
 final class InquiryRepository
 {
     public function create(array $data): int
     {
-        return DB::insert('inquiries', $data + ['created_at' => date('Y-m-d H:i:s')]);
+        return (int) Inquiry::query()->insertGetId($data + ['created_at' => date('Y-m-d H:i:s')]);
     }
 
-    /** @return list<Inquiry> */
+    /** @return list<Inquiry> with `item_title` */
     public function list(string $status = '', string $kind = ''): array
     {
-        $w = [];
-        $p = [];
+        $query = Inquiry::query()->from('inquiries as q')
+            ->leftJoin('items as i', 'i.id', '=', 'q.item_id')
+            ->select('q.*', 'i.title as item_title');
         if ($status !== '') {
-            $w[] = 'q.status = ?';
-            $p[] = $status;
+            $query->where('q.status', $status);
         }
         if ($kind !== '') {
-            $w[] = 'q.kind = ?';
-            $p[] = $kind;
+            $query->where('q.kind', $kind);
         }
-        return Inquiry::collect(DB::all('SELECT q.*, i.title AS item_title FROM inquiries q LEFT JOIN items i ON i.id = q.item_id'
-            . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY q.id DESC LIMIT 300', $p));
+        return $query->orderByDesc('q.id')->limit(300)->get()->all();
     }
 
     public function setStatus(int $id, string $status): void
     {
-        DB::update('inquiries', $id, ['status' => $status]);
+        Inquiry::query()->whereKey($id)->update(['status' => $status]);
     }
 
     public function delete(int $id): void
     {
-        DB::run('DELETE FROM inquiries WHERE id = ?', [$id]);
+        Inquiry::query()->whereKey($id)->delete();
     }
 
-    /** @return array<string,int> aggregate counts by status, not entities -- stays a plain map */
+    /** @return array<string,int> aggregate counts by status, not entities */
     public function countByStatus(): array
     {
-        return array_column(DB::all('SELECT status, COUNT(*) AS c FROM inquiries GROUP BY status'), 'c', 'status');
+        return array_map('intval', Inquiry::query()->selectRaw('status, COUNT(*) AS c')->groupBy('status')->pluck('c', 'status')->all());
     }
 
     /**
      * Inquiries per day for the last $days days (oldest first), for the dashboard chart.
-     * @return list<array{label:string,n:int}> aggregate rows, not entities -- stays a plain list
+     * @return list<array{label:string,n:int}>
      */
     public function daily(int $days = 14): array
     {
         $since = date('Y-m-d 00:00:00', strtotime('-' . ($days - 1) . ' days'));
-        $rows = array_column(DB::all('SELECT SUBSTR(created_at, 1, 10) AS d, COUNT(*) AS c FROM inquiries WHERE created_at >= ? GROUP BY d', [$since]), 'c', 'd');
+        $rows = Inquiry::query()->selectRaw('SUBSTR(created_at, 1, 10) AS d, COUNT(*) AS c')
+            ->where('created_at', '>=', $since)->groupByRaw('SUBSTR(created_at, 1, 10)')->pluck('c', 'd')->all();
         $out = [];
         for ($i = $days - 1; $i >= 0; $i--) {
             $t = strtotime("-$i days");
@@ -64,7 +62,12 @@ final class InquiryRepository
 
     public function recentFromIp(string $hash, int $minutes = 60): int
     {
-        $since = date('Y-m-d H:i:s', time() - $minutes * 60);
-        return (int) DB::one('SELECT COUNT(*) AS c FROM inquiries WHERE ip_hash = ? AND created_at >= ?', [$hash, $since])['c'];
+        return Inquiry::query()->where('ip_hash', $hash)->where('created_at', '>=', date('Y-m-d H:i:s', time() - $minutes * 60))->count();
+    }
+
+    /** Removes every inquiry and restarts the ids (demo seeding). */
+    public function clear(): void
+    {
+        Inquiry::query()->truncate();
     }
 }

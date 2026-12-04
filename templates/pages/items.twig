@@ -15,7 +15,7 @@
   </div>
   {% endif %}
   {% if items %}
-  <div class="cols c4">{% for it in items %}{% include 'partials/item_card.twig' %}{% endfor %}</div>
+  <div class="cols c4">{% for it in items %}{% include 'partials/item-card.twig' %}{% endfor %}</div>
   {% else %}
   <div class="empty"><strong class="fs-5">{{ t('items.no_results') }}</strong><span class="muted">{{ t('items.no_results_hint') }}</span><a class="btn btn-primary" href="{{ url('/items') }}">{{ t('items.show_all') }}</a></div>
   {% endif %}
