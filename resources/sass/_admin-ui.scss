@@ -201,7 +201,7 @@ body.admin {
   &.out { opacity: 0; transform: translateY(-12px); }
   .t-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, #17a673 18%, transparent); color: #17a673; flex: none; }
   &.danger .t-ic, &.warning .t-ic { background: color-mix(in srgb, #e5484d 16%, transparent); color: #e5484d; }
-  &::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: var(--ac); transform-origin: right; animation: a-bar 4.6s linear forwards; }
+  &::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: var(--ac); transform-origin: left; animation: a-bar 4.6s linear forwards; }
   &.danger::after { background: #e5484d; } }
 
 // ---------- Login / setup (layouts/bare.twig)

@@ -87,5 +87,6 @@ try {
 } catch (Throwable $e) {
     Logger::error($e::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     http_response_code(500);
+    echo $e->getMessage();
     echo $debug ? '<pre>' . e((string) $e) . '</pre>' : '<h1>حدث خطأ غير متوقع</h1>';
 }

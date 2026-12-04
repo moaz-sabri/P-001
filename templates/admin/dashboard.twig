@@ -18,7 +18,7 @@
     {n: seo.score, l: 'جاهزية محركات البحث', i: 'globe', c: 'c4', sfx: '%'}
   ] %}
   {% for t in tiles %}
-  <div class="a-card a-stat hov {{ t.c }}" style="--i:{{ loop.index0 }}"><span class="ico">{{ icon(t.i) }}</span><div><b data-count="{{ t.n }}">{{ t.n }}</b><span class="l">{{ t.l }}</span></div></div>
+  <div class="a-card a-stat hov {{ t.c }}" style="--i:{{ loop.index0 }}"><span class="ico">{{ icon(t.i) }}</span><div><b data-count="{{ t.n }}" data-count-suffix="{{ t.sfx ?? '' }}">{{ t.n }}{{ t.sfx ?? '' }}</b><span class="l">{{ t.l }}</span></div></div>
   {% endfor %}
 </div>
 

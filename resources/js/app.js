@@ -33,6 +33,7 @@ if (!admin && 'serviceWorker' in navigator) {
     document.getElementById('pwa-install-btn')?.setAttribute('hidden', '');
   });
   addEventListener('appinstalled', () => document.getElementById('pwa-install-btn')?.setAttribute('hidden', ''));
+  document.getElementById('pwa-reload-btn')?.addEventListener('click', () => location.reload());
 }
 
 // ---------- Theme
@@ -78,7 +79,7 @@ if (admin) {
   document.querySelectorAll('.a-side a').forEach((a) => a.addEventListener('click', close));
   addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
-  document.querySelectorAll('[data-count]').forEach((el) => countUp(el, parseFloat(el.dataset.count)));
+  document.querySelectorAll('[data-count]').forEach((el) => countUp(el, parseFloat(el.dataset.count), '', el.dataset.countSuffix || ''));
 
   // live filter for product cards
   const q = document.querySelector('[data-filter]');
@@ -143,7 +144,7 @@ if (admin) {
 
   // scroll reveal
   const sel = '.section-title, .section-head, .stat, .feature, .item-card, .quote, .faq details, .gallery a, .contact-list li, .cta-box, .form-card, .hours, .ph-img, .detail > *, .crumbs, .cat-chips, .empty';
-  const els = [...document.querySelectorAll('.site main ' + sel)];
+  const els = [...document.querySelectorAll(sel.split(',').map((s) => '.site main ' + s.trim()).join(', '))];
   if (!reduce && 'IntersectionObserver' in window) {
     const seen = new Map();
     els.forEach((el) => {

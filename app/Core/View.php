@@ -51,6 +51,9 @@ final class View
         $twig->addFunction(new TwigFunction('csrf_field', fn (): string => '<input type="hidden" name="_csrf" value="' . e(Session::csrf()) . '">', $html));
         $twig->addFunction(new TwigFunction('hex_rgb', function (string $hex): string {
             $h = ltrim($hex, '#');
+            if (!preg_match('/^[0-9a-f]{6}$/i', $h)) {
+                return '13,110,253';
+            }
             return implode(',', array_map('hexdec', str_split($h, 2)));
         }));
         $twig->addFunction(new TwigFunction('lines_text', fn (array $rows): string => implode("\n", array_map(fn ($r) => implode(' | ', (array) $r), $rows))));

@@ -10,6 +10,49 @@
         "update_available": "New version available",
         "update_now": "Update"
     },
+    "items": {
+        "search_subtitle": "Search or choose a category.",
+        "search_placeholder": "Search here",
+        "search_label": "Search",
+        "categories_label": "Categories",
+        "all": "All",
+        "view_all": "View all",
+        "no_results": "No results found",
+        "no_results_hint": "Try another keyword or select \"All\".",
+        "show_all": "Show all",
+        "coming_soon": "{items} will be added soon.",
+        "featured": "Featured",
+        "specs": "Specifications",
+        "external_link": "Visit external link",
+        "inquire_about": "Inquire about this item",
+        "no_account_note": "No account required. We will contact you after submitting.",
+        "breadcrumb_label": "Breadcrumb"
+    },
+    "form": {
+        "name": "Name",
+        "phone": "Phone",
+        "email_optional": "Email (optional)",
+        "date": "Date",
+        "time": "Time",
+        "quantity": "Quantity",
+        "notes_address": "Notes / Address",
+        "message": "Your message",
+        "send": "Send"
+    },
+    "contact": {
+        "phone": "Phone",
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "address": "Address",
+        "map": "Map",
+        "map_link": "View on map"
+    },
+    "cta": {
+        "default_button": "Contact"
+    },
+    "testimonials": {
+        "five_stars": "Five stars"
+    },
     "time": { "now": "Now", "minutes_ago": "{n}m ago", "hours_ago": "{n}h ago", "days_ago": "{n}d ago" },
     "errors": { "not_found_title": "Page not found", "not_found_body": "The link you visited is not available." }
 }

@@ -3,11 +3,11 @@
 {% block title %}{{ item.title }} | {{ s.name }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:20px"><div class="container d-flex flex-column gap-4">
-  <nav class="crumbs" aria-label="مسار التنقل"><a href="{{ url('/') }}">الرئيسية</a><span aria-hidden="true">‹</span><a href="{{ url('/items') }}">{{ type.items }}</a><span aria-hidden="true">‹</span><strong>{{ item.title }}</strong></nav>
+  <nav class="crumbs" aria-label="{{ t('items.breadcrumb_label') }}"><a href="{{ url('/') }}">{{ t('nav.home') }}</a><span aria-hidden="true">‹</span><a href="{{ url('/items') }}">{{ type.items }}</a><span aria-hidden="true">‹</span><strong>{{ item.title }}</strong></nav>
   <div class="detail">
     {% if item.image %}<img class="detail-img" src="{{ url(item.image) }}" alt="{{ item.title }}">{% else %}<div class="detail-img d-grid" style="place-items:center;background:var(--surf2);color:var(--ac-tx);font-size:5rem;font-weight:800">{{ item.title|slice(0,1) }}</div>{% endif %}
     <div class="d-flex flex-column gap-3">
-      <div class="d-flex flex-wrap gap-2">{% if item.category %}<span class="chip">{{ item.category }}</span>{% endif %}{% if item.featured %}<span class="chip chip-on">مميز</span>{% endif %}</div>
+      <div class="d-flex flex-wrap gap-2">{% if item.category %}<span class="chip">{{ item.category }}</span>{% endif %}{% if item.featured %}<span class="chip chip-on">{{ t('items.featured') }}</span>{% endif %}</div>
       <h1 class="mb-0" style="font-size:clamp(1.8rem,4vw,2.6rem)">{{ item.title }}</h1>
       {% if type.prices and item.price is not null %}<div class="price big">{{ money(item.price, s.currency) }}</div>{% endif %}
       {% if type.schema == 'Product' %}<div class="d-flex flex-wrap gap-2">
@@ -17,14 +17,14 @@
       </div>{% endif %}
       <p class="muted fs-5 mb-0">{{ item.description|nl2br }}</p>
       {% set rows = specs(item.specs) %}
-      {% if rows %}<div class="form-card surface surface-lg"><h2 class="h4 mb-3">المواصفات</h2>
+      {% if rows %}<div class="form-card surface surface-lg"><h2 class="h4 mb-3">{{ t('items.specs') }}</h2>
         <table class="table table-borderless mb-0"><tbody>{% for r in rows %}<tr><th scope="row" class="fw-semibold" style="width:40%">{{ r[0] }}</th><td>{{ r[1] }}</td></tr>{% endfor %}</tbody></table>
       </div>{% endif %}
-      {% if item.link %}<a class="fw-bold" rel="noopener" target="_blank" href="{{ item.link }}">زيارة الرابط الخارجي ↗</a>{% endif %}
+      {% if item.link %}<a class="fw-bold" rel="noopener" target="_blank" href="{{ item.link }}">{{ t('items.external_link') }} ↗</a>{% endif %}
       <div class="form-card surface surface-lg">
-        <h2 class="h4 mb-3">{{ type.inquiry == 'message' ? 'استفسر عن هذا العمل' : type.cta }}</h2>
+        <h2 class="h4 mb-3">{{ type.inquiry == 'message' ? t('items.inquire_about') : type.cta }}</h2>
         {% include 'partials/inquiry_form.twig' %}
-        <p class="muted small mt-3 mb-0">لا تحتاج إلى حساب. سنتواصل معك بعد الإرسال.</p>
+        <p class="muted small mt-3 mb-0">{{ t('items.no_account_note') }}</p>
       </div>
     </div>
   </div>

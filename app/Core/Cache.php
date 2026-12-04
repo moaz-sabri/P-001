@@ -12,6 +12,12 @@ final class Cache
     private static ?\Redis $redis = null;
     private static bool $tried = false;
     private static ?string $ver = null;
+    private const ALLOWED_CLASSES = [
+        \App\Models\Section::class,
+        \App\Models\Item::class,
+        \App\Models\Category::class,
+        \App\Models\Inquiry::class,
+    ];
 
     public static function redis(): ?\Redis
     {
@@ -93,13 +99,18 @@ final class Cache
     {
         if ($r = self::redis()) {
             $raw = $r->get($k);
-            return $raw === false ? null : unserialize($raw, ['allowed_classes' => false]);
+            if ($raw === false) {
+                return null;
+            }
+            $data = unserialize($raw, ['allowed_classes' => self::ALLOWED_CLASSES]);
+            return is_array($data) ? $data : null;
         }
         $f = self::dir() . '/' . md5($k);
         if (is_file($f)) {
             [$exp, $raw] = explode("\n", (string) file_get_contents($f), 2) + [1 => ''];
             if ((int) $exp > time()) {
-                return unserialize($raw, ['allowed_classes' => false]) ?: null;
+                $data = unserialize($raw, ['allowed_classes' => self::ALLOWED_CLASSES]);
+                return is_array($data) ? $data : null;
             }
             @unlink($f);
         }

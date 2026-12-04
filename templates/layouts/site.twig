@@ -56,7 +56,7 @@
 <main>{% block content %}{% endblock %}</main>
 <footer class="footer"><div class="container">
   <div class="foot-grid">
-    <div><div class="brand"><span class="logo">{{ s.name|slice(0,1) }}</span>{{ s.name }}</div>{% if s.tagline %}<p class="mb-0">{{ s.tagline }}</p>{% endif %}</div>
+    <div><div class="brand"><span class="logo">{% if s.logo %}<img src="{{ url(s.logo) }}" alt="">{% else %}{{ s.name|slice(0,1) }}{% endif %}</span>{{ s.name }}</div>{% if s.tagline %}<p class="mb-0">{{ s.tagline }}</p>{% endif %}</div>
     <div class="links"><strong>{{ t('footer.links') }}</strong><a href="{{ url('/') }}">{{ t('nav.home') }}</a><a href="{{ url('/items') }}">{{ type.items }}</a></div>
     <div><strong>{{ t('nav.contact') }}</strong>
       <div class="social">
@@ -78,7 +78,7 @@
 {% if s.whatsapp %}<a class="wa-float" target="_blank" rel="noopener" href="https://wa.me/{{ digits(s.whatsapp) }}">{{ t('actions.whatsapp') }}</a>{% endif %}
 <div class="pwa-update-banner" id="pwa-update-banner" hidden>
   <span>{{ t('actions.update_available') }}</span>
-  <button onclick="location.reload()">{{ t('actions.update_now') }}</button>
+  <button type="button" class="btn btn-primary btn-sm" id="pwa-reload-btn">{{ t('actions.update_now') }}</button>
 </div>
 <script src="{{ asset('js/app.js') }}" defer></script>
 </body>

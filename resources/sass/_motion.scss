@@ -23,10 +23,8 @@ html.js .reveal.in { opacity: 1; animation: m-in .85s $ease backwards; animation
 .site-nav { transition: box-shadow .3s, background .3s;
   .nav-inner { transition: min-height .3s $ease; }
   .logo { transition: transform .4s $ease; }
-  .navbar-brand:hover .logo { transform: rotate(-8deg) scale(1.08); }
-  .nav-link { position: relative; &::after { content: ""; position: absolute; inset-inline: 0; bottom: 6px; height: 2px; border-radius: 2px; background: var(--ac); transform: scaleX(0); transition: transform .3s $ease; }
-    &:hover::after, &.active::after { transform: scaleX(1); } }
-  &.scrolled { box-shadow: 0 1px 0 var(--bd), 0 10px 30px rgba(25, 28, 27, .1); .nav-inner { min-height: 60px; } } }
+  .navbar-brand:hover .logo { transform: rotate(-6deg) scale(1.06); }
+  &.scrolled { box-shadow: var(--sh); .nav-inner { min-height: 62px; } } }
 
 // ---- Hero: staged entrance, drifting colour blobs, floating image
 .hero { position: relative; overflow: hidden;
