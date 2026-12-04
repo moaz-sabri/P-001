@@ -22,7 +22,7 @@ final class Database
             self::$pdo->exec('PRAGMA foreign_keys = ON');
         } else {
             $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
-                env('DB_HOST', 'db'), env('DB_PORT', '3306'), env('DB_NAME', 'site'));
+                env('DB_HOST', 'mysql-001'), env('DB_PORT', '3306'), env('DB_NAME', 'site'));
             self::$pdo = new PDO($dsn, (string) env('DB_USER', 'site'), (string) env('DB_PASS', ''), $opts);
         }
         return self::$pdo;

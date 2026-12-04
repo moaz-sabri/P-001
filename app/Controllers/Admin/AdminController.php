@@ -77,13 +77,13 @@ final class AdminController extends BaseController
 
     public function help(Request $r): Response
     {
-        return $this->page('admin/help', ['title' => 'دليل الاستخدام', 'types' => require base_path('config/site_types.php'), 'sectionTypes' => (new SectionService())->schema()]);
+        return $this->page('admin/help', ['title' => 'دليل الاستخدام', 'types' => require base_path('app/Config/site-types.php'), 'sectionTypes' => (new SectionService())->schema()]);
     }
 
     // ---- settings ----
     public function settingsForm(Request $r): Response
     {
-        return $this->page('admin/settings', ['title' => 'إعدادات الموقع', 'types' => require base_path('config/site_types.php')]);
+        return $this->page('admin/settings', ['title' => 'إعدادات الموقع', 'types' => require base_path('app/Config/site-types.php')]);
     }
 
     public function settingsSave(Request $r): Response

@@ -4,18 +4,21 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Core\Database as DB;
+use App\Models\Section;
 
 final class SectionRepository
 {
+    /** @return list<Section> */
     public function all(bool $onlyEnabled = false): array
     {
         $where = $onlyEnabled ? 'WHERE enabled = 1' : '';
-        return DB::all("SELECT * FROM sections $where ORDER BY position, id");
+        return Section::collect(DB::all("SELECT * FROM sections $where ORDER BY position, id"));
     }
 
-    public function find(int $id): ?array
+    public function find(int $id): ?Section
     {
-        return DB::one('SELECT * FROM sections WHERE id = ?', [$id]);
+        $row = DB::one('SELECT * FROM sections WHERE id = ?', [$id]);
+        return $row ? Section::fromArray($row) : null;
     }
 
     public function create(string $type, string $title, array $data): int

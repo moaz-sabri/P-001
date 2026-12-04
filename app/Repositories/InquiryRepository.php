@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Core\Database as DB;
+use App\Models\Inquiry;
 
 final class InquiryRepository
 {
@@ -12,6 +13,7 @@ final class InquiryRepository
         return DB::insert('inquiries', $data + ['created_at' => date('Y-m-d H:i:s')]);
     }
 
+    /** @return list<Inquiry> */
     public function list(string $status = '', string $kind = ''): array
     {
         $w = [];
@@ -24,8 +26,8 @@ final class InquiryRepository
             $w[] = 'q.kind = ?';
             $p[] = $kind;
         }
-        return DB::all('SELECT q.*, i.title AS item_title FROM inquiries q LEFT JOIN items i ON i.id = q.item_id'
-            . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY q.id DESC LIMIT 300', $p);
+        return Inquiry::collect(DB::all('SELECT q.*, i.title AS item_title FROM inquiries q LEFT JOIN items i ON i.id = q.item_id'
+            . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY q.id DESC LIMIT 300', $p));
     }
 
     public function setStatus(int $id, string $status): void
@@ -38,12 +40,16 @@ final class InquiryRepository
         DB::run('DELETE FROM inquiries WHERE id = ?', [$id]);
     }
 
+    /** @return array<string,int> aggregate counts by status, not entities -- stays a plain map */
     public function countByStatus(): array
     {
         return array_column(DB::all('SELECT status, COUNT(*) AS c FROM inquiries GROUP BY status'), 'c', 'status');
     }
 
-    /** Inquiries per day for the last $days days (oldest first), for the dashboard chart. */
+    /**
+     * Inquiries per day for the last $days days (oldest first), for the dashboard chart.
+     * @return list<array{label:string,n:int}> aggregate rows, not entities -- stays a plain list
+     */
     public function daily(int $days = 14): array
     {
         $since = date('Y-m-d 00:00:00', strtotime('-' . ($days - 1) . ' days'));

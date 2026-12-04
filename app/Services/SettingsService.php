@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Cache;
+use App\Core\Lang;
 use App\Repositories\SettingsRepository;
 
 final class SettingsService
@@ -18,7 +19,7 @@ final class SettingsService
     {
         if (self::$cache === null) {
             self::$cache = Cache::remember('settings', 3600, function (): array {
-                $defaults = require base_path('config/settings.php');
+                $defaults = require base_path('app/Config/settings.php');
                 return array_merge($defaults, array_filter($this->repo->all(), fn ($k) => !str_starts_with($k, '_'), ARRAY_FILTER_USE_KEY));
             });
         }
@@ -31,24 +32,24 @@ final class SettingsService
     }
 
     private const ENUMS = [
-        'lang' => ['ar', 'en'],
         'theme' => ['light', 'dark', 'auto'],
         'radius' => ['none', 'sm', 'md', 'lg'],
     ];
     private const URLS = ['map_url', 'instagram', 'facebook', 'x', 'tiktok', 'youtube'];
     private const COLORS = ['primary', 'accent'];
 
-    /** Only keys declared in config/settings.php are accepted, and each value is validated. */
+    /** Only keys declared in app/Config/settings.php are accepted, and each value is validated. */
     public function save(array $input): void
     {
-        $defaults = require base_path('config/settings.php');
-        $types = require base_path('config/site_types.php');
+        $defaults = require base_path('app/Config/settings.php');
+        $types = require base_path('app/Config/site-types.php');
         foreach ($input as $k => $v) {
             if (!array_key_exists($k, $defaults) || !is_scalar($v)) {
                 continue;
             }
             $v = mb_substr(trim((string) $v), 0, 300);
             $v = match (true) {
+                $k === 'lang' => array_key_exists($v, Lang::available()) ? $v : $defaults[$k],
                 isset(self::ENUMS[$k]) => in_array($v, self::ENUMS[$k], true) ? $v : $defaults[$k],
                 $k === 'site_type' => isset($types[$v]) ? $v : $defaults[$k],
                 in_array($k, self::COLORS, true) => preg_match('/^#[0-9a-f]{6}$/i', $v) ? $v : $defaults[$k],
@@ -77,7 +78,7 @@ final class SettingsService
 
     public function siteType(): array
     {
-        $types = require base_path('config/site_types.php');
+        $types = require base_path('app/Config/site-types.php');
         return $types[$this->get('site_type')] ?? $types['business'];
     }
 }

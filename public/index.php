@@ -47,6 +47,8 @@ try {
     $router->post('/inquire', [$site, 'inquire']);
     $router->get('/robots.txt', [$site, 'robots']);
     $router->get('/sitemap.xml', [$site, 'sitemap']);
+    $router->get('/manifest.webmanifest', [$site, 'manifest']);
+    $router->get('/assets/icons/icon-{size}.png', [$site, 'icon']);
 
     $router->get('/admin/setup', [$auth, 'setupForm']);
     $router->post('/admin/setup', [$auth, 'setup']);

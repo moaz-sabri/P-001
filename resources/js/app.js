@@ -6,6 +6,35 @@ const KEY = 'site-theme';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const admin = document.body.classList.contains('admin');
 
+// ---------- PWA (public site only — admin is not installable)
+if (!admin && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then((reg) => {
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => {
+        if (w.state === 'activated' && navigator.serviceWorker.controller) {
+          document.getElementById('pwa-update-banner')?.removeAttribute('hidden');
+        }
+      });
+    });
+  }).catch(() => { /* offline support unavailable */ });
+
+  let deferredPrompt = null;
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('pwa-install-btn')?.removeAttribute('hidden');
+  });
+  document.getElementById('pwa-install-btn')?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('pwa-install-btn')?.setAttribute('hidden', '');
+  });
+  addEventListener('appinstalled', () => document.getElementById('pwa-install-btn')?.setAttribute('hidden', ''));
+}
+
 // ---------- Theme
 let saved = null;
 try { saved = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }

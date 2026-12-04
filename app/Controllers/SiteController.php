@@ -8,6 +8,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Repositories\CategoryRepository;
+use App\Models\Section;
 use App\Repositories\ItemRepository;
 use App\Services\InquiryService;
 use App\Services\SectionService;
@@ -19,7 +20,7 @@ final class SiteController extends BaseController
     {
         $sections = Cache::remember('home', 600, function (): array {
             $items = new ItemRepository();
-            return array_map(function (array $sec) use ($items) {
+            return array_map(function (Section $sec) use ($items) {
                 if ($sec['type'] === 'items') {
                     $sec['items'] = $items->list(true, null, ($sec['data']['source'] ?? 'all') === 'featured', (int) ($sec['data']['limit'] ?? 6));
                 }
@@ -54,7 +55,6 @@ final class SiteController extends BaseController
         $categories = Cache::remember('categories', 600, fn () => (new CategoryRepository())->all());
         $name = $this->settings->get('name');
 
-        // Search results are thin/duplicate pages: noindex them and point to the clean listing.
         $seo = SeoService::page([
             'title' => $label . ' | ' . $name,
             'description' => $label . ' ' . $name . ($this->settings->get('tagline') !== '' ? ' — ' . $this->settings->get('tagline') : ''),
@@ -146,5 +146,63 @@ final class SiteController extends BaseController
             'order' => 'تم استلام طلبك، سنتواصل معك قريبًا.',
             default => 'تم إرسال رسالتك، شكرًا لتواصلك.',
         });
+    }
+
+    /** PWA web app manifest, built from live site settings (name / colors / language). */
+    public function manifest(Request $r): Response
+    {
+        $s = $this->settings->all();
+        $manifest = [
+            'name' => $s['name'],
+            'short_name' => mb_substr((string) $s['name'], 0, 12),
+            'description' => $s['tagline'] ?: $s['meta_description'],
+            'start_url' => url('/'),
+            'scope' => url('/'),
+            'display' => 'standalone',
+            'background_color' => '#ffffff',
+            'theme_color' => $s['primary'],
+            'dir' => $s['lang'] === 'ar' ? 'rtl' : 'ltr',
+            'lang' => $s['lang'],
+            'icons' => [
+                ['src' => url('/assets/icons/icon-192.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '192x192', 'type' => 'image/png'],
+                ['src' => url('/assets/icons/icon-512.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '512x512', 'type' => 'image/png'],
+                ['src' => url('/assets/icons/icon-512.png') . '?c=' . ltrim($s['primary'], '#'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
+        ];
+        return new Response(
+            json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            200,
+            ['Content-Type' => 'application/manifest+json; charset=utf-8', 'Cache-Control' => 'public, max-age=3600']
+        );
+    }
+
+    /**
+     * Neutral placeholder PWA icon (solid brand color + rounded mark) generated with GD —
+     * satisfies install requirements until a real icon/logo is uploaded.
+     * Replace by adding real files at public/assets/icons/icon-192.png and icon-512.png.
+     */
+    public function icon(Request $r, string $size): Response
+    {
+        $px = in_array($size, ['192', '512'], true) ? (int) $size : 192;
+        $hex = ltrim($this->settings->get('primary', '#0d6efd'), '#');
+        $hex = preg_match('/^[0-9a-f]{6}$/i', $hex) ? $hex : '0d6efd';
+        [$red, $green, $blue] = array_map('hexdec', str_split($hex, 2));
+
+        $img = imagecreatetruecolor($px, $px);
+        imagesavealpha($img, true);
+        $bg = imagecolorallocate($img, $red, $green, $blue);
+        imagefilledrectangle($img, 0, 0, $px, $px, $bg);
+
+        $white = imagecolorallocate($img, 255, 255, 255);
+        $cx = $cy = (int) ($px / 2);
+        $r1 = (int) ($px * 0.28);
+        imagefilledellipse($img, $cx, $cy, $r1 * 2, $r1 * 2, $white);
+
+        ob_start();
+        imagepng($img);
+        $body = (string) ob_get_clean();
+        imagedestroy($img);
+
+        return new Response($body, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
     }
 }

@@ -4,7 +4,7 @@
 
 ## 1. الفلسفة
 - **قالب لا منصة:** نسخة مستقلة لكل عميل، بلا تعدد مستأجرين وبلا حسابات زبائن. حساب واحد: المدير.
-- **التخصيص ببيانات لا بكود:** نوع الموقع والأقسام والمظهر تُدار من اللوحة؛ المطوّر يوسّع عبر ملفات `config/` وقوالب Twig.
+- **التخصيص ببيانات لا بكود:** نوع الموقع والأقسام والمظهر تُدار من اللوحة؛ المطوّر يوسّع عبر ملفات `app/Config/` وقوالب Twig.
 - **أقل تعقيد ممكن:** تبعية PHP واحدة (Twig)، بلا إطار كامل. كل طبقة صغيرة وقابلة للقراءة في جلسة واحدة.
 - **الأمان افتراضي:** CSRF، استعلامات مُجهَّزة، تهريب تلقائي، فحص رفع الصور، حدود معدّل.
 
@@ -35,13 +35,15 @@ app/
   Controllers/     HTTP فقط: SiteController (عام), Admin/AuthController, Admin/AdminController
   Services/        منطق العمل: Settings, Section, Item, Inquiry, Auth, Install
   Repositories/    SQL فقط (PDO): Settings, Section, Category, Item, Inquiry
+  Models/          Item, Category, Section, Inquiry (DTOs خفيفة -- ArrayAccess)
   Middleware/      AdminOnly (جلسة + CSRF + إبطال الكاش)
-config/            site_types.php · sections.php · settings.php  (قلب التخصيص)
+app/Config/         site-types.php · sections.php · settings.php  (قلب التخصيص)
+database/migrations/ 0000_base_schema.sql + NNNN_*.sql  (مخطط portable بين MySQL/SQLite)
 templates/         layouts/ pages/ sections/ partials/ admin/   (Twig)
 resources/         sass/ js/  → تُبنى إلى public/css و public/js
 bin/console        migrate | types | install
 tests/e2e.sh       اختبار شامل على تثبيت جديد
-docker/            Dockerfile, nginx.conf, php.ini, entrypoint.sh
+docker/            nginx/default.conf, php/{Dockerfile,php.ini,entrypoint.sh}
 ```
 
 ## 4. دورة الطلب
@@ -90,9 +92,9 @@ $router->post('/admin/items', [$adm, 'itemSave'], $guard);   // $guard = [new Ad
 ## 7. ملفات الإعداد (قلب القالب)
 | الملف | يحدد |
 |---|---|
-| `config/site_types.php` | أنواع المواقع: التسميات، نوع النموذج (`message/order/booking`)، إظهار الأسعار، نص الزر، الأقسام الابتدائية |
-| `config/sections.php` | أنواع أقسام الصفحة: الحقول (تُولَّد منها نماذج الإدارة)، القيم الافتراضية |
-| `config/settings.php` | مفاتيح الإعدادات المسموحة وقيمها الافتراضية |
+| `app/Config/site-types.php` | أنواع المواقع: التسميات، نوع النموذج (`message/order/booking`)، إظهار الأسعار، نص الزر، الأقسام الابتدائية |
+| `app/Config/sections.php` | أنواع أقسام الصفحة: الحقول (تُولَّد منها نماذج الإدارة)، القيم الافتراضية |
+| `app/Config/settings.php` | مفاتيح الإعدادات المسموحة وقيمها الافتراضية |
 
 `SectionService::hydrate()` يضمن وجود كل حقل معرَّف في المخطط دائمًا (فارغ/`[]`)، فلا تحتاج القوالب إلى فحص وجود المفاتيح.
 
@@ -133,7 +135,7 @@ Cache::hit('login:1.2.3.4', 900);     // عدّاد نافذة ثابتة (Redis
 | تخمين كلمة المرور | قفل جلسة بعد 5 محاولات + حدّ لكل IP (Redis) + تأخير | `AuthService::attempt` |
 | إغراق النماذج | honeypot + 5 طلبات/ساعة لكل IP (مُجزَّأ ومملّح بـ `APP_KEY`) | `InquiryService` |
 | تثبيت الجلسة | `session_regenerate_id` عند الدخول، كوكي `HttpOnly + SameSite=Lax (+Secure عند HTTPS)` | `AuthService`, `Session` |
-| تعديل مفاتيح داخلية | `SettingsService::save` يقبل المفاتيح المعرّفة في `config/settings.php` فقط، والتي تبدأ بـ `_` لا تُقبل | `SettingsService` |
+| تعديل مفاتيح داخلية | `SettingsService::save` يقبل المفاتيح المعرّفة في `app/Config/settings.php` فقط، والتي تبدأ بـ `_` لا تُقبل | `SettingsService` |
 
 **قواعد عند الإضافة:** لا تثق بأي مدخل (حتى من المدير)؛ تحقق في Service؛ أي رابط يُخزَّن يُفحص مخططه؛ أي POST جديد ضمن `$guard` أو يفحص CSRF يدويًا.
 

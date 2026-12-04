@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\Request;
 use App\Core\Uploader;
+use App\Models\Section;
 use App\Repositories\SectionRepository;
 
 final class SectionService
@@ -13,7 +14,7 @@ final class SectionService
 
     public function __construct(private SectionRepository $repo = new SectionRepository())
     {
-        $this->schema = require base_path('config/sections.php');
+        $this->schema = require base_path('app/Config/sections.php');
     }
 
     public function schema(): array
@@ -32,13 +33,13 @@ final class SectionService
         return array_map(fn ($s) => $this->hydrate($s), $this->repo->all());
     }
 
-    public function find(int $id): ?array
+    public function find(int $id): ?Section
     {
         $s = $this->repo->find($id);
         return $s ? $this->hydrate($s) : null;
     }
 
-    private function hydrate(array $s): array
+    private function hydrate(Section $s): Section
     {
         $data = json_decode((string) $s['data'], true) ?: [];
         // Every declared field always exists, so templates never hit a missing key.

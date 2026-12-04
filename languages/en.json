@@ -1,0 +1,15 @@
+{
+    "_meta": { "name": "English", "code": "en", "dir": "ltr" },
+    "nav": { "home": "Home", "about": "About", "contact": "Contact", "menu": "Menu" },
+    "footer": { "links": "Links" },
+    "actions": {
+        "call": "Call",
+        "whatsapp": "WhatsApp",
+        "theme_toggle": "Toggle light / dark mode",
+        "install_app": "Install App",
+        "update_available": "New version available",
+        "update_now": "Update"
+    },
+    "time": { "now": "Now", "minutes_ago": "{n}m ago", "hours_ago": "{n}h ago", "days_ago": "{n}d ago" },
+    "errors": { "not_found_title": "Page not found", "not_found_body": "The link you visited is not available." }
+}

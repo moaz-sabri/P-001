@@ -4,9 +4,11 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Core\Database as DB;
+use App\Models\Item;
 
 final class ItemRepository
 {
+    /** @return list<Item> */
     public function list(bool $onlyActive = true, ?int $categoryId = null, bool $featured = false, ?int $limit = null, string $q = ''): array
     {
         $w = [];
@@ -28,12 +30,13 @@ final class ItemRepository
         $sql = 'SELECT i.*, c.name AS category FROM items i LEFT JOIN categories c ON c.id = i.category_id'
             . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY i.position, i.id DESC'
             . ($limit ? ' LIMIT ' . (int) $limit : '');
-        return DB::all($sql, $p);
+        return Item::collect(DB::all($sql, $p));
     }
 
-    public function find(int $id): ?array
+    public function find(int $id): ?Item
     {
-        return DB::one('SELECT i.*, c.name AS category FROM items i LEFT JOIN categories c ON c.id = i.category_id WHERE i.id = ?', [$id]);
+        $row = DB::one('SELECT i.*, c.name AS category FROM items i LEFT JOIN categories c ON c.id = i.category_id WHERE i.id = ?', [$id]);
+        return $row ? Item::fromArray($row) : null;
     }
 
     public function save(?int $id, array $data): int

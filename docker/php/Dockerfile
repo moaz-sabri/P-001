@@ -4,8 +4,8 @@ RUN apk add --no-cache libwebp-dev libjpeg-turbo-dev libpng-dev git unzip $PHPIZ
  && docker-php-ext-install -j"$(nproc)" gd pdo_mysql opcache exif \
  && pecl install redis && docker-php-ext-enable redis
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini
-COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/app.ini
+COPY docker/php/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 WORKDIR /var/www/html
 ENTRYPOINT ["/entrypoint.sh"]

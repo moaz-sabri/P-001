@@ -19,7 +19,7 @@ chmod -R u+rwX,g+rwX storage public/uploads        # أو chown لمستخدم �
 - افتح الموقع: شاشة الإعداد تنشئ الجداول وتطلب نوع الموقع وحساب المدير. أو من الطرفية: `php bin/console install --type=shop --name="…" --user=admin --pass='…'`.
 
 ### nginx
-استعمل `docker/nginx.conf` كمرجع (غيّر `fastcgi_pass` إلى مقبس PHP-FPM لديك، و`root`). النقاط الحرجة: `try_files $uri /index.php?$query_string`، منع تنفيذ `.php` خارج `index.php`، ومنع الملفات المخفية.
+استعمل `docker/nginx/default.conf` كمرجع (غيّر `fastcgi_pass` إلى مقبس PHP-FPM لديك، و`root`). النقاط الحرجة: `try_files $uri /index.php?$query_string`، منع تنفيذ `.php` خارج `index.php`، ومنع الملفات المخفية.
 
 ### Apache
 `public/.htaccess` جاهز (يتطلب `mod_rewrite` و`AllowOverride All`).
@@ -38,7 +38,7 @@ docker compose run --rm node        # إعادة بناء الأصول
 
 ## 3) HTTPS والبروكسي
 - فعّل HTTPS دائمًا (الكوكي يصبح `Secure` تلقائيًا إذا رأى PHP أن الطلب HTTPS). خلف بروكسي/Cloudflare مرّر `fastcgi_param HTTPS on;` عندما يكون `X-Forwarded-Proto: https`.
-- اعتمد حدّ رفع `upload_max_filesize=8M` و`post_max_size=10M` (في `docker/php.ini`) وفي nginx `client_max_body_size 8m`.
+- اعتمد حدّ رفع `upload_max_filesize=8M` و`post_max_size=10M` (في `docker/php/php.ini`) وفي nginx `client_max_body_size 8m`.
 
 ## 4) Redis (اختياري لكن موصى به)
 ```

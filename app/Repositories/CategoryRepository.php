@@ -4,12 +4,14 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Core\Database as DB;
+use App\Models\Category;
 
 final class CategoryRepository
 {
+    /** @return list<Category> */
     public function all(): array
     {
-        return DB::all('SELECT c.*, (SELECT COUNT(*) FROM items i WHERE i.category_id = c.id AND i.active = 1) AS items_count FROM categories c ORDER BY position, id');
+        return Category::collect(DB::all('SELECT c.*, (SELECT COUNT(*) FROM items i WHERE i.category_id = c.id AND i.active = 1) AS items_count FROM categories c ORDER BY position, id'));
     }
 
     public function create(string $name): void

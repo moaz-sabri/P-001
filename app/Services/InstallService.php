@@ -17,7 +17,7 @@ final class InstallService
 
     public function install(string $type, string $name, string $user, string $pass): void
     {
-        $types = require base_path('config/site_types.php');
+        $types = require base_path('app/Config/site-types.php');
         if (!isset($types[$type])) {
             throw new \RuntimeException('نوع الموقع غير صالح.');
         }

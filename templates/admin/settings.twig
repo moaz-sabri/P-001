@@ -16,7 +16,7 @@
     <select class="form-select mb-1" name="s[site_type]">{% for k, t in types %}{{ m.opt(k, s.site_type, t.label) }}{% endfor %}</select>
     <small class="text-secondary mb-2">تغيير النوع يبدّل التسميات ونموذج الطلب (رسالة / طلب / حجز) دون حذف أقسامك.</small>
     <div class="row g-2"><div class="col-md-6"><label class="form-label">العملة</label><input class="form-control" name="s[currency]" value="{{ s.currency }}" maxlength="10"></div>
-    <div class="col-md-6"><label class="form-label">اللغة</label><select class="form-select" name="s[lang]">{{ m.opt('ar', s.lang, 'العربية (RTL)') }}{{ m.opt('en', s.lang, 'English (LTR)') }}</select></div></div>
+    <div class="col-md-6"><label class="form-label">اللغة</label><select class="form-select" name="s[lang]">{% for code, info in langs() %}{{ m.opt(code, s.lang, info.name ~ (info.dir == 'rtl' ? ' (RTL)' : ' (LTR)')) }}{% endfor %}</select></div></div>
   </fieldset>
   <fieldset class="card card-body"><legend class="h6">محركات البحث (SEO)</legend>
     <div class="row g-2">

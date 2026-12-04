@@ -16,8 +16,10 @@ final class View
     public static function render(string $name, array $data = []): string
     {
         $settings = new SettingsService();
+        $s = $settings->all();
+        Lang::set($s['lang'] ?? 'ar');
         $data += [
-            's' => $settings->all(),
+            's' => $s,
             'type' => $settings->siteType(),
             'flash' => Session::flash(),
             'csrf' => Session::csrf(),
@@ -65,15 +67,17 @@ final class View
             }
             $d = max(0, time() - $t);
             return match (true) {
-                $d < 60 => 'الآن',
-                $d < 3600 => 'منذ ' . intdiv($d, 60) . ' د',
-                $d < 86400 => 'منذ ' . intdiv($d, 3600) . ' س',
-                $d < 604800 => 'منذ ' . intdiv($d, 86400) . ' يوم',
+                $d < 60 => Lang::t('time.now'),
+                $d < 3600 => Lang::t('time.minutes_ago', ['n' => intdiv($d, 60)]),
+                $d < 86400 => Lang::t('time.hours_ago', ['n' => intdiv($d, 3600)]),
+                $d < 604800 => Lang::t('time.days_ago', ['n' => intdiv($d, 86400)]),
                 default => date('Y/m/d', $t),
             };
         }));
         $twig->addFunction(new TwigFunction('today', fn (): string => date('Y-m-d')));
         $twig->addFunction(new TwigFunction('year', fn (): string => date('Y')));
+        $twig->addFunction(new TwigFunction('t', fn (string $key, array $params = []): string => Lang::t($key, $params)));
+        $twig->addFunction(new TwigFunction('langs', fn (): array => Lang::available()));
         return self::$twig = $twig;
     }
 }

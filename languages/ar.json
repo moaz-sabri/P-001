@@ -1,0 +1,15 @@
+{
+    "_meta": { "name": "العربية", "code": "ar", "dir": "rtl" },
+    "nav": { "home": "الرئيسية", "about": "من نحن", "contact": "تواصل", "menu": "القائمة" },
+    "footer": { "links": "روابط" },
+    "actions": {
+        "call": "اتصال",
+        "whatsapp": "واتساب",
+        "theme_toggle": "تبديل الوضع الفاتح والداكن",
+        "install_app": "تثبيت التطبيق",
+        "update_available": "يوجد تحديث جديد",
+        "update_now": "تحديث"
+    },
+    "time": { "now": "الآن", "minutes_ago": "منذ {n} د", "hours_ago": "منذ {n} س", "days_ago": "منذ {n} يوم" },
+    "errors": { "not_found_title": "الصفحة غير موجودة", "not_found_body": "الرابط الذي زرته غير متاح." }
+}

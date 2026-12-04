@@ -4,8 +4,8 @@
 صفحة هبوط بتصميم افتراضي جاهز، يخصّصها المدير بالكامل من لوحة التحكم. **لا حسابات للزبائن** — حساب واحد فقط: المدير.
 
 ## الفكرة
-- **نوع الموقع** (`config/site_types.php`) يحدد التسميات ونموذج التواصل (رسالة / طلب / حجز) والأقسام الابتدائية.
-- **أقسام الصفحة** (`config/sections.php`): hero, about, stats, features, items, gallery, testimonials, faq, hours, cta, contact — تُضاف وتُرتَّب وتُخفى من اللوحة، ونماذج تحريرها تُولَّد من المخطط تلقائيًا.
+- **نوع الموقع** (`app/Config/site-types.php`) يحدد التسميات ونموذج التواصل (رسالة / طلب / حجز) والأقسام الابتدائية.
+- **أقسام الصفحة** (`app/Config/sections.php`): hero, about, stats, features, items, gallery, testimonials, faq, hours, cta, contact — تُضاف وتُرتَّب وتُخفى من اللوحة، ونماذج تحريرها تُولَّد من المخطط تلقائيًا.
 - **المظهر**: ألوان، وضع فاتح/داكن، استدارة، شعار، RTL/LTR من الإعدادات.
 - الزائر يرسل طلبًا/حجزًا/رسالة دون تسجيل، والمدير يراها في اللوحة.
 
@@ -37,7 +37,7 @@ docker compose up -d --build               # app + nginx + MySQL 8 + Redis (comp
 3. `cp .env.example .env` وعدّل القاعدة و`APP_KEY` و`APP_DEBUG=false`. اترك `REDIS_HOST` فارغًا إن لم يتوفر Redis (يعمل بكاش ملفات).
 4. اجعل `storage/` و`public/uploads/` قابلين للكتابة.
 5. افتح الموقع: تظهر شاشة الإعداد وتُنشأ الجداول تلقائيًا (أو `php bin/console install --type=shop --name="متجري" --user=admin --pass=...`).
-6. nginx: `docker/nginx.conf`. Apache: `public/.htaccess`.
+6. nginx: `docker/nginx/default.conf`. Apache: `public/.htaccess`.
 
 لا يحتاج الإنتاج إلى Node: ملفات CSS/JS المبنية داخل المستودع.
 
@@ -46,9 +46,11 @@ docker compose up -d --build               # app + nginx + MySQL 8 + Redis (comp
 app/Core          Router, View(Twig), Database, Cache(Redis), Session, Uploader, Migrator
 app/Controllers   SiteController (عام) + Admin/*
 app/Services      منطق العمل (أقسام، عناصر، طلبات، مصادقة)
-app/Repositories  الوصول للبيانات (PDO)
+app/Repositories  الوصول للبيانات (PDO)، تُرجع app/Models/*
 app/Middleware    AdminOnly (حماية + CSRF + إبطال الكاش بعد أي تعديل)
-config/           site_types / sections / settings
+app/Config/     site-types.php / sections.php / settings.php
+app/Models        Item, Category, Section, Inquiry (DTOs خفيفة)
+database/migrations/  0000_base_schema.sql + NNNN_*.sql
 templates/        layouts, pages, sections/<type>.twig, partials, admin/
 resources/        sass/ + js/  →  public/css, public/js
 tests/e2e.sh      اختبار شامل (67 فحصًا) على تثبيت جديد
@@ -59,8 +61,8 @@ Controller → Service → Repository، PSR-4، `strict_types`.
 `Cache::remember()` مع ترقيم نسخة: أي تعديل من المدير (POST) يستدعي `Cache::flush()` فتُبطل كل المفاتيح فورًا. تُخزَّن في Redis: الإعدادات، الصفحة الرئيسية، قوائم العناصر، الجلسات، وعدّادات منع التخمين (دخول المدير) وإغراق النماذج.
 
 ## التوسعة
-- **نوع موقع جديد**: أضف عنصرًا في `config/site_types.php`.
-- **قسم جديد**: أضف مخططه في `config/sections.php` + ملف `templates/sections/<type>.twig`.
+- **نوع موقع جديد**: أضف عنصرًا في `app/Config/site-types.php`.
+- **قسم جديد**: أضف مخططه في `app/Config/sections.php` + ملف `templates/sections/<type>.twig`.
 - **تغيير التصميم**: `resources/sass/` (`_theme.scss` للمتغيرات، `_site.scss` للمكوّنات) ثم `npm run build`.
 
 ## الاختبار

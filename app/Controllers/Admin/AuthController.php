@@ -17,7 +17,7 @@ final class AuthController extends BaseController
         if ((new AuthService())->isSetUp()) {
             return Response::redirect('/admin/login');
         }
-        return $this->render('admin/setup', ['types' => require base_path('config/site_types.php'), 'title' => 'إعداد الموقع']);
+        return $this->render('admin/setup', ['types' => require base_path('app/Config/site-types.php'), 'title' => 'إعداد الموقع']);
     }
 
     public function setup(Request $r): Response

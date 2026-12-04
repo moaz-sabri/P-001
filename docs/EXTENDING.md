@@ -19,7 +19,7 @@
 ---
 
 ## 1. نوع موقع جديد
-**الملف الوحيد:** `config/site_types.php`
+**الملف الوحيد:** `app/Config/site-types.php`
 ```php
 'clinic' => [
     'label'   => 'عيادة',            // يظهر في شاشة الإعداد والإعدادات
@@ -35,7 +35,7 @@
 ## 2. قسم جديد للصفحة الرئيسية
 مثال: قسم فيديو.
 
-**أ) المخطط — `config/sections.php`:**
+**أ) المخطط — `app/Config/sections.php`:**
 ```php
 'video' => [
     'label'  => 'فيديو',
@@ -83,11 +83,11 @@
 1. `SectionService::updateFromRequest()` — أضف `case 'color':` يتحقق من الصيغة ويحفظها.
 2. `SectionService::hydrate()` — أضف القيمة الفارغة في `match`.
 3. `templates/admin/section_edit.twig` — أضف فرع `elseif kind == 'color'` يرسم الإدخال بالاسم `f[{{ name }}]`.
-4. استعمله في `config/sections.php`.
+4. استعمله في `app/Config/sections.php`.
 
 ## 4. إعداد جديد
 مثال: `google_analytics_id`.
-1. `config/settings.php`: `'ga_id' => '',` (بدونه يُرفض المفتاح).
+1. `app/Config/settings.php`: `'ga_id' => '',` (بدونه يُرفض المفتاح).
 2. تحقق خاص إن لزم: أضف فرعًا في `match` داخل `SettingsService::save()`؛ الافتراضي يقصّ إلى 300 حرفًا فقط.
 3. `templates/admin/settings.twig`: أضف حقل `s[ga_id]` (أو أضفه إلى مصفوفة حقول التواصل).
 4. استعمله في القالب: `{{ s.ga_id }}`.
@@ -144,7 +144,7 @@
 
 ## 8. نوع طلب/نموذج جديد
 مثال: `quote` (طلب عرض سعر).
-1. `config/site_types.php`: `'inquiry' => 'quote'`.
+1. `app/Config/site-types.php`: `'inquiry' => 'quote'`.
 2. `templates/partials/inquiry_form.twig`: أضف فرع `elseif kind == 'quote'` بحقوله، ونص الزر.
 3. `InquiryService::submit()`: تحقق من حقول النوع الجديد وخزّنها (أعمدة جديدة ← وصفة 5 على جدول `inquiries`).
 4. تسمية الشاشة: خريطة `{'booking':…}` في `layouts/admin.twig` و`admin/help.twig`، ورسالة النجاح في `SiteController::inquire()`.
@@ -167,12 +167,12 @@ $ctx = stream_context_create(['http' => ['method' => 'POST', 'timeout' => 3, 'he
 - **الألوان والحواف والوضع:** من لوحة الإعدادات (لا كود).
 - **تصميم أعمق:** `resources/sass/_theme.scss` (متغيرات وأزرار) و`_site.scss` (مكوّنات)، ثم `npm run build` وارفع الناتج. لتغيير متغيرات Bootstrap نفسها عرّفها قبل `@import "bootstrap"` في `app.scss`.
 - **قالب قسم بديل:** عدّل `templates/sections/<type>.twig` مباشرة؛ أو أنشئ نوعًا جديدًا (وصفة 2) بدل كسر القديم.
-- **لغة جديدة:** النصوص الثابتة عربية داخل القوالب. لدعم لغة ثالثة: أضف قيمتها إلى `ENUMS['lang']` في `SettingsService`، واضبط `dir` في `layouts/site.twig`، واستخرج النصوص إلى ملف ترجمة (مثل `config/lang/<code>.php` + دالة `t()` كدالة Twig في `View.php`). الحالي ثنائي اللغة فقط في الاتجاه (ar/en).
+- **لغة جديدة:** انسخ `languages/en.json` إلى `languages/{code}.json` وترجم القيم (`_meta.name`, `_meta.dir`) — لا تعديل كود. `Lang::available()` يكتشف الملف تلقائياً ويظهر في `/admin/settings`. نصوص الواجهة تمرّ عبر `{{ t('key') }}` في Twig؛ `SettingsService` لم يعد يحصر `lang` في قائمة ثابتة، بل يتحقق مقابل `Lang::available()`.
 
 ## 11. سير العمل مع عدة عملاء
 القالب نسخة مستقلة لكل عميل:
 1. اعمل **fork** أو انسخ المستودع باسم العميل.
 2. ثبّته على استضافته (انظر [DEPLOYMENT.md](DEPLOYMENT.md))، واختر النوع وأنشئ حساب المدير، وسلّمه دليل `/admin/help`.
-3. أي تخصيص خاص بالعميل ضعه في فرع العميل: `config/*` والقوالب والـ SCSS.
+3. أي تخصيص خاص بالعميل ضعه في فرع العميل: `app/Config/*` والقوالب والـ SCSS.
 4. لسحب تحسينات القالب الأم: أضفه كـ `upstream` ثم `git merge upstream/main`. الهجرات مرقّمة لذلك تُطبَّق تلقائيًا على قاعدة العميل عند أول طلب بعد التحديث.
 5. لا تضع بيانات العميل (`.env`, `storage/`, `public/uploads/`) في Git؛ هي في `.gitignore`.

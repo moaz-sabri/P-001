@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Item;
+
 /**
  * Search-engine layer: canonical/OG/Twitter meta and schema.org JSON-LD
  * (Organization/LocalBusiness, WebSite + sitelinks search, Product/Service + Offer, BreadcrumbList, ItemList, FAQPage).
@@ -150,8 +152,8 @@ final class SeoService
         ];
     }
 
-    /** Product (shop) | Service (booking/business) | CreativeWork (portfolio), driven by config/site_types.php. */
-    public static function item(array $item, array $s, array $type): array
+    /** Product (shop) | Service (booking/business) | CreativeWork (portfolio), driven by app/Config/site-types.php. */
+    public static function item(array|Item $item, array $s, array $type): array
     {
         $kind = (string) ($type['schema'] ?? 'Product');
         $url = self::abs('/items/' . $item['id']);
