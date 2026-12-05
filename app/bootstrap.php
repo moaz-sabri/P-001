@@ -8,6 +8,8 @@ use App\Services\{SeoService, SettingsService};
 use Twig\Environment;
 use Twig\TwigFunction;
 
+// Our helpers first: they win over Illuminate's e()/env() (which need extra packages).
+require __DIR__ . '/Core/helpers.php';
 require dirname(__DIR__) . '/vendor/autoload.php';
 require __DIR__ . '/helpers.php';
 
