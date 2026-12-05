@@ -1,16 +1,9 @@
-# المساهمة
+<!-- Managed by Foundation — identical in every project. -->
+# المساهمة — Site Template
 
-شكرًا لاهتمامك! المشروع مفتوح المصدر (MIT).
-
-1. افتح Issue يصف الفكرة أو الخلل قبل العمل الكبير.
-2. اقرأ [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) و[docs/EXTENDING.md](docs/EXTENDING.md).
-3. فرع لكل تغيير؛ التزام صغير ومحدد برسالة واضحة.
-4. **شروط القبول:**
-   - `tests/e2e.sh` يمرّ كاملًا (مع `APP_DEBUG=true` ومع `false`)، وفحص جديد لكل ميزة/إصلاح.
-   - `php -l` نظيف، `declare(strict_types=1)`، PSR-12.
-   - `npm run check && npm test && npm run build` و`composer test` (ملفات البناء لا تُرفع).
-   - تغيير القاعدة = هجرة جديدة في آخر `Migrator::MIGRATIONS` (لا تعدّل القديمة).
-   - لا تضف تبعيات ثقيلة دون نقاش؛ البساطة هدف.
-5. الأمان: لا تفتح Issue علنيًا لثغرة؛ راسل المسؤول مباشرة.
-
-**نطاق المشروع:** قالب بسيط لمواقع روتينية بمدير واحد. ما يخرج عنه (حسابات زبائن، دفع إلكتروني، تعدد مستأجرين) يُناقَش كامتداد منفصل لا كجزء من النواة.
+1. اقرأ `AI/RULES.md` و`docs/ARCHITECTURE.md`.
+2. فرع من `main`: `feat/…` · `fix/…` · `docs/…`.
+3. نفّذ التغيير مع اختبار، وكل نص جديد في كل ملفات `src/i18n/`.
+4. قبل الـ Commit: `npm run check && npm test && npm run build` و`composer test`.
+5. Commit بصيغة Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`) وحدّث `CHANGELOG.md`.
+6. الملفات المُدارة (انظر `AI/RULES.md`) تتغير في Foundation فقط.

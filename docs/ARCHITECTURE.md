@@ -1,8 +1,35 @@
-# Architecture — Site Template (P-001)
+# البنية — Site Template
+
+## الطبقات
+
+`Route → Middleware → Controller → Service → Repository → Model` في الخادم، و`ui → services → repositories`، و`domain` نقي بلا I/O (Foundation Standard).
+
+| الطبقة | الملفات | الدور |
+|---|---|---|
+| Controllers | `app/Controllers/SiteController.php`، `Admin/{AuthController,AdminController}.php` | HTTP فقط |
+| Services | `app/Services/{Settings,Section,Item,Inquiry,Auth,Install,Seo,Build}Service.php`، `DemoSeeder.php` | التحقق ومنطق العمل |
+| Repositories | `app/Repositories/*Repository.php` | الاستعلامات الوحيدة (Eloquent query builder) |
+| Models | `app/Models/{Item,Category,Section,Inquiry}.php` | Eloquent بدون timestamps |
+| Middleware | `app/Middleware/{RequireSetup,AdminOnly}.php` | الإعداد الأول، الحماية + CSRF + إبطال الكاش |
+| ui | `templates/` (Twig) + `src/js/main.js` + `src/sass/{app,admin}.scss` | الموقع العام ولوحة التحكم |
+
+## البيانات
+
+MySQL 8 (أو SQLite بـ `DB_DRIVER=sqlite`). المخطط في `database/migrations/0001_init.sql`: `settings` (k/v، المفاتيح التي تبدأ بـ `_` داخلية)، `sections` (`data` نص JSON)، `categories`، `items`، `inquiries`، و`migrations`. الكاش `Cache::remember` (Redis أو ملفات) ويُبطل كله بعد أي POST من المدير.
+
+## الإضافات
+
+- **Backend** على Core المشترك (Foundation full-stack).
+- **Redis** اختياري: كاش وجلسات وحدود المحاولات.
+- **هوية العميل**: الموقع العام يضع ألوان العميل وخطّه فوق التصميم المشترك (`src/sass/_theme.scss` + متغيرات من الإعدادات). لوحة التحكم بالتصميم المشترك كما هو.
+
+## تفاصيل
+
+### Architecture — Site Template (P-001)
 
 `full-stack` حسب Foundation Standard v2: PHP 8.2 Native + Twig + Eloquent، MySQL 8 أو SQLite.
 
-## دورة الطلب
+#### دورة الطلب
 ```
 public/index.php → app/bootstrap.php → App::run(app/routes.php)
   → InstallService::ensureSchema()      (الهجرات المعلّقة، مرة لكل طلب: استعلامان خفيفان)
@@ -14,7 +41,7 @@ public/index.php → app/bootstrap.php → App::run(app/routes.php)
 - **Repository**: الوحيد الذي يستعلم — Eloquent query builder. لا SQL في الخدمات.
 - **الكاش**: `Cache::remember()` (JSON) مع إبطال شامل بعد أي POST من المدير (`AdminOnly`).
 
-## البيانات
+#### البيانات
 | الجدول | المحتوى |
 |---|---|
 | `settings` | `k`/`v` — إعدادات الموقع؛ المفاتيح التي تبدأ بـ `_` داخلية (`_admin_hash`) |
@@ -23,8 +50,36 @@ public/index.php → app/bootstrap.php → App::run(app/routes.php)
 | `inquiries` | رسائل / طلبات / حجوزات الزوار |
 | `migrations` | الهجرات المطبّقة (Foundation Migrator) |
 
-## الواجهة
+#### الواجهة
 - Twig في `templates/` مع دوال المشروع في `app/bootstrap.php`.
 - `src/js/main.js` (Bootstrap Collapse + وحدات Foundation: theme, pwa) و`src/sass/{app,admin}.scss` → `public/assets/`.
 - الـ Service Worker من Foundation لا يلمس `/admin` و`/inquire` (`build.swBypass`).
 - الترجمة: `src/i18n/{ar,en}.json` لواجهة الموقع (`t()` في Twig و`Lang::t()` في PHP).
+
+### محركات البحث (SEO) والنتائج المعزّزة
+
+#### ما الذي يضيفه القالب تلقائيًا
+- `canonical` و`robots` و Open Graph وTwitter Card لكل صفحة.
+- بيانات schema.org بصيغة JSON-LD:
+  - **الرئيسية:** `LocalBusiness`/`Organization` (الشركة) + `WebSite` (بحث الموقع) + `ItemList` + `FAQPage` من قسم الأسئلة الشائعة.
+  - **قائمة العناصر:** `BreadcrumbList` + `ItemList`.
+  - **صفحة العنصر:** `Product` (متجر) أو `Service` (حجوزات/تعريفي) أو `CreativeWork` (معرض أعمال) مع الصور والعلامة التجارية وSKU والمواصفات (`additionalProperty`) و`Offer` (السعر والعملة والتوفر) والشركة البائعة.
+- `/sitemap.xml` (مع صور المنتجات) و`/robots.txt` (يمنع `/admin` والبحث الداخلي).
+- صفحات الإدارة والـ 404 ونتائج `?q=` تحمل `noindex`.
+
+#### الإعداد
+1. في `.env`: `APP_URL=https://دومينك` (بدون `/` في النهاية).
+2. لوحة التحكم ← الإعدادات ← «محركات البحث»: الاسم الرسمي، المدينة، رمز الدولة (`SA`)، رمز العملة (`SAR`).
+3. لكل منتج: العلامة التجارية، SKU، التوفر، المواصفات (سطر لكل مواصفة: `الاسم | القيمة`)، وصورة (يفضّل 1200×900 فأكثر).
+4. أرسل `https://دومينك/sitemap.xml` في Google Search Console.
+
+#### الاختبار
+```bash
+php bin/console seed-demo      # شركة ومنتجات وهمية كاملة (admin / demo12345)
+```
+ثم افحص صفحة منتج في [Rich Results Test](https://search.google.com/test/rich-results) و[Schema Validator](https://validator.schema.org/).
+
+#### ملاحظات
+- لا تضف تقييمات (`aggregateRating`) أو مراجعات غير حقيقية: تخالف سياسات Google.
+- ظهور السعر والصورة والتوفر في النتائج قرار Google ولا يُضمن؛ المطلوب بيانات صحيحة تطابق ما يراه الزائر.
+- `FAQPage` صالح تقنيًا، لكن Google يعرضه كنتيجة معزّزة لمواقع محدودة فقط.

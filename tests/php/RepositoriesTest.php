@@ -74,17 +74,4 @@ return [
         assert_same('Two', $r->get('name'));
         assert_same(null, $r->get('missing'));
     },
-    'a pre-v2 database keeps its applied migrations' => function (): void {
-        // Simulate v1: base schema + migration 0001 applied, recorded in settings._schema = 1.
-        $pdo = App\Core\Database::pdo();
-        foreach (['0000_base_schema.sql', '0001_items_seo_fields.sql'] as $f) {
-            $sql = strtr((string) file_get_contents(base_path("database/migrations/$f")), App\Core\Migrator::placeholders());
-            foreach (array_filter(array_map('trim', explode(';', preg_replace('/^--.*$/m', '', $sql)))) as $stmt) {
-                $pdo->exec($stmt);
-            }
-        }
-        $pdo->exec("INSERT INTO settings (k, v) VALUES ('_schema', '1')");
-        (new InstallService())->ensureSchema();   // must not re-run ALTER TABLE
-        assert_same([], App\Core\Migrator::pending());
-    },
 ];

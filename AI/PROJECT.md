@@ -13,7 +13,7 @@
 | الأقسام | `app/Config/sections.php` (المخطط يولّد نماذج التحرير) + `templates/sections/<type>.twig` |
 | الإعدادات | `app/Config/settings.php` + `SettingsService` (كل مفتاح يُتحقق منه) |
 | الكتالوج والطلبات | `ItemService`, `InquiryService` + مستودعاتها |
-| SEO | `SeoService` (JSON-LD, sitemap, robots) — راجع `docs/SEO.md` |
+| SEO | `SeoService` (JSON-LD, sitemap, robots) — راجع قسم SEO في `docs/ARCHITECTURE.md` |
 | التثبيت والعرض التجريبي | `InstallService`, `DemoSeeder` (`php bin/console seed-demo`) |
 | النشر بدون Docker | `BuildService` (`php bin/console build` → zip) |
 

@@ -23,11 +23,6 @@ if (!admin) {
 }
 
 // ---------- Theme (Foundation module). The site default comes from <html data-theme-mode>.
-// The choice used to be stored as "site-theme"; it is read once so visitors keep it.
-try {
-  const legacy = localStorage.getItem('site-theme');
-  if (legacy && !localStorage.getItem('p001.theme')) localStorage.setItem('p001.theme', legacy);
-} catch { /* storage blocked */ }
 const theme = createTheme({ storageKey: 'p001.theme', initial: root.dataset.themeMode || 'auto' });
 theme.apply();
 document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => theme.toggle());
