@@ -12,7 +12,7 @@
 - كتالوج بتصنيفات وبحث وصور WebP مُعاد ترميزها
 - طلبات / حجوزات / رسائل الزوار مع منع الإغراق
 - SEO: JSON-LD و sitemap مع الصور و robots
-- نشر بدون Docker: `php bin/console build` يجهّز zip
+- نشر بدون Docker: `npm run package` يجهّز zip
 
 **النوع:** `full-stack` · **اللغات:** ar، en · **الإضافات:** Backend: PHP + Twig + Eloquent + MySQL (Foundation full-stack)، Redis للكاش والجلسات، هوية العميل (ألوان، خط IBM Plex) فوق التصميم المشترك في الموقع العام
 

@@ -15,7 +15,7 @@
 | الكتالوج والطلبات | `ItemService`, `InquiryService` + مستودعاتها |
 | SEO | `SeoService` (JSON-LD, sitemap, robots) — راجع قسم SEO في `docs/ARCHITECTURE.md` |
 | التثبيت والعرض التجريبي | `InstallService`, `DemoSeeder` (`php bin/console seed-demo`) |
-| النشر بدون Docker | `BuildService` (`php bin/console build` → zip) |
+| النشر بدون Docker | `npm run package` → `release/*.zip` |
 
 ## خاص بهذا المشروع
 - أي POST من المدير يبطل الكاش كله (`AdminOnly` → `Cache::flush()`).

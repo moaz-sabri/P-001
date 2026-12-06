@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Foundation Standard 2.2.0: `npm run package` يبني زيب النشر.
 ### Changed
 - Foundation Standard v2: الـ core الخاص صار `app/Core` المشترك (مُدار)، والـ Models صارت **Eloquent**، والمستودعات تستعمل query builder.
 - `public/index.php` و`bin/console` موحّدان؛ المسارات في `app/routes.php`، والأوامر في `app/Config/commands.php`.
