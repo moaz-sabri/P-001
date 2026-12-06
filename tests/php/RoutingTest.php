@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use App\Core\{App, Request};
+use App\Core\{App, Request, Response};
+use App\Services\AuthService;
 
 $routes = fn () => require base_path('app/routes.php');
 
@@ -12,12 +13,12 @@ return [
         assert_true(str_ends_with($res->headers['Location'], '/admin/setup'));
     },
     'unknown path is a 404 page' => function () use ($routes): void {
-        (new App\Services\AuthService())->createAdmin('admin', 'password123');
+        (new AuthService())->createAdmin('admin', 'password123');
         $res = App::handle($routes(), new Request('GET', '/no-such-page'));
         assert_same(404, $res->status);
     },
     'security headers are sent with the configured CSP' => function (): void {
-        $h = App\Core\Response::securityHeaders();
+        $h = Response::securityHeaders();
         assert_true(str_contains($h['Content-Security-Policy'], 'maps.google.com'));
         assert_same('nosniff', $h['X-Content-Type-Options']);
     },
