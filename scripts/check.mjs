@@ -38,11 +38,13 @@ const required = [
     "src/js/foundation/i18n.js", "src/js/foundation/theme.js", "src/js/foundation/pwa.js", "src/js/foundation/sw.js",
     "scripts/build.mjs", "scripts/serve.mjs", "docker-compose.yml", "docker/nginx/default.conf", "package.json", "eslint.config.js"
 ];
-if (fullStack) required.push("app/bootstrap.php", "app/routes.php", "app/Core/Database.php", "app/Core/View.php", "public/index.php", "composer.json", "docker/php/Dockerfile");
+if (fullStack) required.push("app/bootstrap.php", "app/routes.php", "app/Core/Database.php", "app/Core/View.php", "public/index.php", "composer.json", "docker/php/Dockerfile", "database/schema.sql");
 else required.push("src/index.html", "src/manifest.webmanifest");
 for (const f of required) if (!existsSync(f)) fail(`missing ${f}`);
 
 const forbidden = ["src/icons", "src/style.css", "app/js"];
+// One schema file, no migrations (decision 0014).
+if (fullStack) forbidden.push("database/migrations", "app/Core/Migrator.php");
 if (!fullStack) forbidden.push("app", "composer.json");
 for (const f of forbidden) if (existsSync(f)) fail(`legacy path must be removed or moved: ${f}`);
 for (const f of await list("src")) if (/\.(ts|tsx)$/.test(f)) fail(`TypeScript is not part of the standard: ${f}`);
@@ -59,7 +61,8 @@ const ROOT = new Set(["AI", "src", "public", "scripts", "tests", "docs", "docker
     "foundation.json", "package.json", "package-lock.json", "docker-compose.yml", "eslint.config.js", "AGENTS.md", "README.md",
     "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE", ".editorconfig", ".gitattributes", ".gitignore", ".env", ".env.example",
     "release", "Claude outputs", "_to_delete"]);
-if (fullStack) for (const f of ["app", "bin", "templates", "database", "storage", "vendor", "composer.json", "composer.lock"]) ROOT.add(f);
+// private/: git-ignored private packages (e.g. ms-connect), see foundation.json "gitignore".
+if (fullStack) for (const f of ["app", "bin", "templates", "database", "storage", "vendor", "private", "composer.json", "composer.lock"]) ROOT.add(f);
 for (const f of await readdir(".")) if (!ROOT.has(f)) fail(`not part of the standard layout (move or delete): ${f}`);
 const DOCS = new Set(["ARCHITECTURE.md", "DEVELOPMENT.md", "DEPLOYMENT.md", "ROADMAP.md", "USER_GUIDE.md"]);
 for (const f of existsSync("docs") ? await readdir("docs") : []) if (!DOCS.has(f)) fail(`docs/${f}: the standard docs are ${[...DOCS].join(", ")} — merge it into one of them`);

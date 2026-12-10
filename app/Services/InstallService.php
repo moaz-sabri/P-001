@@ -3,16 +3,14 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Core\Migrator;
+use App\Core\Schema;
 
 /** First-run: schema + chosen site type's starting sections + admin account. */
 final class InstallService
 {
     public function ensureSchema(): void
     {
-        if (Migrator::pending()) {
-            Migrator::run();
-        }
+        Schema::ensureOnce();
     }
 
     public function install(string $type, string $name, string $user, string $pass): void

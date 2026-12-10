@@ -17,7 +17,7 @@ Docker: `docker compose up -d` → http://127.0.0.1:8001 · `docker compose exec
 | نوع موقع | `app/Config/site-types.php` |
 | نوع قسم | `app/Config/sections.php` + `templates/sections/<type>.twig` |
 | إعداد | `app/Config/settings.php` + التحقق في `SettingsService::save()` |
-| عمود في قاعدة البيانات | ملف جديد `database/migrations/000N_*.sql` |
+| عمود في قاعدة البيانات | `database/schema.sql` ثم `php bin/console db:install --fresh` |
 | صفحة | مسار في `app/routes.php` + Controller + `templates/pages/` |
 | أمر طرفية | `app/Config/commands.php` |
 | نص واجهة | `src/i18n/*.json` (كل اللغات) ثم `t("key")` |
@@ -60,17 +60,17 @@ app/
   routes.php       كل المسارات (Router من Foundation)
   helpers.php      money()   — والمشتركة في app/Core/helpers.php: e() env() url() asset() t() base_path()
   Core/            مُدار من Foundation: App, Router, Request, Response, View(Twig), Database(Eloquent),
-                   Migrator, Cache(Redis/ملف), Session, Lang, Uploader, Logger, Console
+                   Schema, Cache(Redis/ملف), Session, Lang, Uploader, Logger, Console
   Controllers/     HTTP فقط: SiteController (عام), Admin/AuthController, Admin/AdminController
   Services/        منطق العمل: Settings, Section, Item, Inquiry, Auth, Install, Seo, Build, DemoSeeder
   Repositories/    الاستعلامات فقط (Eloquent): Settings, Section, Category, Item, Inquiry
   Models/          Item, Category, Section, Inquiry (Eloquent، بلا timestamps)
   Middleware/      RequireSetup, AdminOnly (جلسة + CSRF + إبطال الكاش)
   Config/          app.php (CSP) · commands.php · site-types.php · sections.php · settings.php
-database/migrations/ NNNN_*.sql  (مخطط portable بين MySQL/SQLite، تُسجَّل في جدول migrations)
+database/schema.sql  القاعدة كاملة في ملف واحد (portable بين MySQL/SQLite، بلا ترحيل)
 templates/         layouts/ pages/ sections/ partials/ admin/   (Twig، أسماء kebab-case)
 src/               sass/ js/ i18n/  → تُبنى إلى public/assets (scripts/build.mjs من Foundation)
-bin/console        migrate | migrate:status | migrate:baseline | install | types | build | seed-demo
+bin/console        db:install [--fresh] | db:status | install | types | build | seed-demo
 tests/             php/*Test.php (composer test) · *.test.mjs (npm test) · e2e.sh
 docker/            مُدار من Foundation: nginx/, php/, mysql/
 ```
@@ -114,9 +114,9 @@ $router->post('/admin/items', [$adm, 'itemSave'], $guard);   // $guard = [new Ad
 | `items` | `id, category_id, title, description, price, image, link, featured, active, position, created_at` |
 | `inquiries` | `id, kind(message/order/booking), item_id, name, phone, email, message, date_wanted, time_wanted, quantity, status(new/done/cancelled), ip_hash, created_at` |
 
-- لا مفاتيح أجنبية (متوافق مع MySQL وSQLite)؛ الحذف المتسلسل يتم في المستودعات (`ItemRepository::delete`, `CategoryRepository::delete`).
-- **الهجرات:** ملفات `database/migrations/NNNN_*.sql` يطبّقها `App\Core\Migrator` مرة واحدة لكل ملف ويسجّلها في جدول `migrations`.
-- الكتابة المتوافقة بين المحركين: استعمل `{INT}` و`{TXT}` في الهجرات، وتجنّب صيغ خاصة بمحرك واحد.
+- مفتاحان أجنبيان `ON DELETE SET NULL`: `items.category_id` و`inquiries.item_id` (المستودعات تفرّغهما أيضاً قبل الحذف).
+- **المخطط:** ملف واحد `database/schema.sql` يبنيه `App\Core\Schema` في قاعدة فارغة (أول طلب، أو `php bin/console db:install`). لا ترحيل: أي تغيير يُكتب في الملف ثم `db:install --fresh`.
+- الكتابة المتوافقة بين المحركين: استعمل `{ID}` و`{INT}` و`{TEXT}`، وتجنّب صيغ خاصة بمحرك واحد.
 
 #### 7. ملفات الإعداد (قلب القالب)
 | الملف | يحدد |
@@ -296,13 +296,13 @@ tests/e2e.sh http://127.0.0.1:8001
 
 > الإعدادات النصّية البسيطة تُحفظ كنصوص؛ للقيم البنيوية (قوائم) استعمل أقسامًا لا إعدادات.
 
-#### 5. حقل جديد في العناصر (مع هجرة)
+#### 5. حقل جديد في العناصر
 مثال: `sku`.
-1. **الهجرة** — ملف جديد `database/migrations/0002_items_sku.sql` (لا تعدّل ملفاً سبق تطبيقه):
+1. **المخطط** — أضف العمود إلى `items` في `database/schema.sql`:
    ```sql
-   ALTER TABLE items ADD COLUMN sku VARCHAR(60) NULL;
+   sku VARCHAR(60) NULL,
    ```
-   تُطبَّق تلقائيًا عند أول طلب (أو `php bin/console migrate`) مرة واحدة، وتُسجَّل في جدول `migrations`. استعمل `{INT}` و`{TEXT}` و`{ID}` لأنواع متوافقة بين MySQL وSQLite.
+   ثم أعد البناء: `php bin/console db:install --fresh` (يحذف كل الجداول). استعمل `{INT}` و`{TEXT}` و`{ID}` لأنواع متوافقة بين MySQL وSQLite.
 2. `ItemService::save()` — أضف `'sku' => $r->str('sku', 60),` إلى مصفوفة `$data` (المستودع يحفظ أي مفتاح تمرّره).
 3. `templates/admin/item-form.twig` — حقل `name="sku"` بقيمة `item.sku ?? ''`.
 4. `templates/pages/item.twig` — اعرضه.

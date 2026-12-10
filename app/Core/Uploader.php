@@ -41,6 +41,7 @@ final class Uploader
             throw new UploadException('upload.corrupt');
         }
         if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+            // @: broken EXIF only warns; without it the image keeps its stored orientation.
             $angle = [3 => 180, 6 => -90, 8 => 90][(int) (@exif_read_data($file['tmp_name'])['Orientation'] ?? 1)] ?? 0;
             if ($angle !== 0 && ($rot = imagerotate($src, $angle, 0))) {
                 $src = $rot;
@@ -66,7 +67,10 @@ final class Uploader
     public static function delete(?string $rel): void
     {
         if ($rel && str_starts_with($rel, 'uploads/') && !str_contains($rel, '..')) {
-            @unlink(base_path('public/' . $rel));
+            $file = base_path('public/' . $rel);
+            if (is_file($file) && !@unlink($file)) {
+                Logger::warning('Upload: cannot delete file', ['file' => $rel]);
+            }
         }
     }
 }

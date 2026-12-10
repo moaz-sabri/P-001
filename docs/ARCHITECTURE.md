@@ -15,7 +15,7 @@
 
 ## البيانات
 
-MySQL 8 (أو SQLite بـ `DB_DRIVER=sqlite`). المخطط في `database/migrations/0001_init.sql`: `settings` (k/v، المفاتيح التي تبدأ بـ `_` داخلية)، `sections` (`data` نص JSON)، `categories`، `items`، `inquiries`، و`migrations`. الكاش `Cache::remember` (Redis أو ملفات) ويُبطل كله بعد أي POST من المدير.
+MySQL 8 (أو SQLite بـ `DB_DRIVER=sqlite`). المخطط كله في ملف واحد `database/schema.sql` (بلا ترحيل): `settings` (k/v، المفاتيح التي تبدأ بـ `_` داخلية)، `sections` (`data` نص JSON)، `categories`، `items`، `inquiries`. الكاش `Cache::remember` (Redis أو ملفات) ويُبطل كله بعد أي POST من المدير.
 
 ## الإضافات
 
@@ -48,7 +48,6 @@ public/index.php → app/bootstrap.php → App::run(app/routes.php)
 | `sections` | أقسام الصفحة: `type`, `title`, `data` (JSON), `position`, `enabled` |
 | `categories` / `items` | الكتالوج (`items.category_id` اختياري) |
 | `inquiries` | رسائل / طلبات / حجوزات الزوار |
-| `migrations` | الهجرات المطبّقة (Foundation Migrator) |
 
 #### الواجهة
 - Twig في `templates/` مع دوال المشروع في `app/bootstrap.php`.
